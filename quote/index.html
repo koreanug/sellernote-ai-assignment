@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 견적 어시스턴트 · 영업 과제</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../">김우균 · AI 업무개선 과제</a>
+<nav><a href="../quote/">영업: AI 견적</a><a href="../docs-check/">운영: 서류 교차검증</a></nav></div></header>
+<main><div class="wrap">
+  <span class="pill">영업 과제</span>
+  <h1>AI 견적 어시스턴트</h1>
+  <p class="lead">화주의 견적 문의를 붙여넣으면 AI가 화물 정보를 읽고, 담당자가 확인한 값으로 코드가 운송방식별 견적과 회신 메일을 만듭니다.</p>
+
+  <div class="steps">
+    <div class="step ai"><b>① 읽기 · AI</b>메일·메신저 문의에서 출발지, 포장 수, 치수, 중량 추출</div><div class="arrow">→</div>
+    <div class="step human"><b>② 확인 · 담당자</b>추출값을 표에서 확인·수정, 빠진 정보 표시</div><div class="arrow">→</div>
+    <div class="step code"><b>③ 계산 · 코드</b>CBM·청구중량·R/T 계산, 요율표로 항공/LCL/FCL 비교</div><div class="arrow">→</div>
+    <div class="step ai"><b>④ 쓰기 · AI</b>계산값 그대로 회신 메일 작성</div>
+  </div>
+
+  <div id="keybar" class="keybar noprint"></div>
+
+  <div class="card noprint">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="margin:0">1. 견적 문의 붙여넣기</h3>
+      <div class="row">
+        <span class="tag">샘플:</span>
+        <button class="ghost" onclick="loadSample(0)">상해 카톤 (LCL)</button>
+        <button class="ghost" onclick="loadSample(1)">호치민 팔레트 (FCL)</button>
+        <button class="ghost" onclick="loadSample(2)">LA 긴급 (항공)</button>
+      </div>
+    </div>
+    <textarea id="inquiry" style="margin-top:10px" placeholder="화주에게 받은 메일이나 메신저 내용을 그대로 붙여넣으세요."></textarea>
+    <div class="row" style="margin-top:10px"><button id="btnExtract" onclick="doExtract()">화물 정보 추출</button><span class="tag" id="extractTag"></span></div>
+  </div>
+
+  <div class="card" id="confirmCard" style="display:none">
+    <h3 style="margin-top:0">2. 추출값 확인 · 수정</h3>
+    <div class="grid3">
+      <div><label>출발 국가</label><select id="fCountry"></select></div>
+      <div><label>출발지</label><input id="fCity"></div>
+      <div><label>도착지</label><input id="fDest"></div>
+    </div>
+    <div class="grid3">
+      <div><label>품목</label><input id="fDesc"></div>
+      <div><label>인코텀즈</label><input id="fInc"></div>
+      <div><label>긴급 여부</label><select id="fUrgent"><option value="false">일반</option><option value="true">긴급</option></select></div>
+    </div>
+    <label>포장 내역 (치수 cm, 중량 kg/개)</label>
+    <table id="itemTable"><thead><tr><th>포장 수</th><th>가로</th><th>세로</th><th>높이</th><th>개당 중량</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:8px"><button class="ghost" onclick="addItem()">+ 행 추가</button></div>
+    <div id="missingBox" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:12px"><button onclick="doCalc()">견적 계산</button></div>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none">
+    <h3 style="margin-top:0">3. 운송방식별 견적</h3>
+    <div class="grid3" id="kpis"></div>
+    <div style="overflow-x:auto;margin-top:12px"><table id="optTable"></table></div>
+    <p id="recLine" style="margin:12px 0 0"></p>
+  </div>
+
+  <div class="card" id="mailCard" style="display:none">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">4. 회신 메일 초안</h3>
+      <div class="row noprint"><button class="ghost" onclick="copyText('mailOut', this)">복사</button><button class="ghost" onclick="window.print()">PDF로 저장</button></div></div>
+    <pre class="mail" id="mailOut" style="margin-top:10px"></pre>
+    <p class="tag" id="mailTag"></p>
+  </div>
+
+  <details class="card noprint"><summary>요율표 보기·수정 (샘플 요율)</summary>
+    <p class="small muted">실무에서는 회사 요율표로 바꿔 씁니다. 값을 고치고 [적용]을 누르면 바로 반영됩니다(이 브라우저에만 저장).</p>
+    <textarea id="rateJson" style="min-height:280px"></textarea>
+    <div class="row" style="margin-top:8px"><button class="ghost" onclick="applyRates()">적용</button><button class="ghost" onclick="resetRates()">기본값으로</button><span class="tag" id="rateTag"></span></div>
+  </details>
+
+  <p class="notice">요율은 시연용 샘플이며 실제 운임과 다릅니다. 내륙운송·관부가세·검역 비용은 포함하지 않았습니다. 샘플 문의 속 회사와 화물은 가상입니다.</p>
+</div></main>
+<footer><div class="wrap">김우균 · 셀러노트 포워딩운영팀 리드 과제 · <a href="../">과제 소개로</a></div></footer>
+
+<script src="../assets/common.js"></script>
+<script src="quote.js"></script>
+<script>
+const SAMPLES = [
+`안녕하세요, 한빛상사 구매팀입니다.
+중국 상해 공장에서 부산항으로 수입하려고 합니다. FOB 조건입니다.
+품목: 블루투스 스피커
+- 카톤 40ctns, 사이즈 60 x 40 x 45 cm, 각 18kg
+- 카톤 12ctns, 사이즈 50x35x30cm, 각 9.5kg
+다음 주 출고 예정이라 해상/항공 비용 비교 부탁드립니다.`,
+`Dear team,
+We will ship from Ho Chi Minh to Busan, FOB HCMC.
+Cargo: wooden furniture
+18 pallets, 120x100x150 cm, 420kg per pallet
+Please quote sea freight. Thanks.`,
+`급하게 견적 부탁드립니다!
+LA에서 인천공항으로 샘플 들어옵니다. 박스 3개, 각 50x40x40cm, 총 36kg입니다.
+품목: 화장품 샘플, 이번 주 안에 받아야 해요.`
+];
+let RATES = loadRates();
+let SHIP = null, QUOTE = null;
+
+function loadRates(){ try{ const s=localStorage.getItem("quote_rates"); if(s) return JSON.parse(s);}catch(e){} return JSON.parse(JSON.stringify(DEFAULT_RATES)); }
+function showRates(){ document.getElementById("rateJson").value = JSON.stringify(RATES,null,2); }
+function applyRates(){ try{ RATES=JSON.parse(document.getElementById("rateJson").value); try{localStorage.setItem("quote_rates",JSON.stringify(RATES));}catch(e){} document.getElementById("rateTag").textContent="적용됨"; fillCountries(); }catch(e){ document.getElementById("rateTag").textContent="JSON 형식 오류: "+e.message; } }
+function resetRates(){ RATES=JSON.parse(JSON.stringify(DEFAULT_RATES)); try{localStorage.removeItem("quote_rates");}catch(e){} showRates(); fillCountries(); }
+function fillCountries(){ const s=document.getElementById("fCountry"); const cur=s.value; s.innerHTML='<option value="">선택</option>'+Object.entries(RATES.lanes).map(([k,v])=>`<option value="${k}">${v.name} (${k})</option>`).join(""); s.value=cur; }
+function loadSample(i){ document.getElementById("inquiry").value=SAMPLES[i]; }
+
+async function doExtract(){
+  const text=document.getElementById("inquiry").value.trim(); if(!text) return;
+  const btn=document.getElementById("btnExtract"), tag=document.getElementById("extractTag");
+  btn.disabled=true; tag.textContent = AI.enabled() ? "Claude가 읽는 중..." : "규칙 기반 추출 중...";
+  try{
+    SHIP = AI.enabled() ? await aiExtract(text) : ruleExtract(text);
+    tag.textContent = AI.enabled() ? "Claude가 추출했습니다. 값을 확인하세요." : "데모 모드로 추출했습니다. 값을 확인하세요.";
+    fillForm(SHIP);
+  }catch(e){ tag.textContent=e.message; }
+  btn.disabled=false;
+}
+function fillForm(s){
+  document.getElementById("confirmCard").style.display="";
+  document.getElementById("fCountry").value=s.origin_country||"";
+  document.getElementById("fCity").value=s.origin_city||"";
+  document.getElementById("fDest").value=s.dest_city||"";
+  document.getElementById("fDesc").value=s.cargo_desc||"";
+  document.getElementById("fInc").value=s.incoterms||"";
+  document.getElementById("fUrgent").value=String(!!s.urgent);
+  const tb=document.querySelector("#itemTable tbody"); tb.innerHTML="";
+  (s.items.length?s.items:[{}]).forEach(addItem);
+  const m=document.getElementById("missingBox");
+  m.innerHTML=(s.missing&&s.missing.length)?`<div class="issue warn"><span class="t">화주에게 다시 확인할 정보</span><br>${s.missing.map(esc).join(", ")}</div>`:`<div class="issue ok"><span class="t">견적에 필요한 정보가 모두 있습니다.</span></div>`;
+}
+function addItem(it){
+  it = it && it.packages!==undefined ? it : {};
+  const tr=document.createElement("tr");
+  const f=(k)=>`<td><input type="number" step="any" data-k="${k}" value="${it[k]??""}"></td>`;
+  tr.innerHTML=f("packages")+f("length_cm")+f("width_cm")+f("height_cm")+f("weight_kg_per_pkg")+`<td><button class="ghost" onclick="this.closest('tr').remove()">삭제</button></td>`;
+  document.querySelector("#itemTable tbody").appendChild(tr);
+}
+function readForm(){
+  const items=[...document.querySelectorAll("#itemTable tbody tr")].map(tr=>{const o={};tr.querySelectorAll("input").forEach(i=>o[i.dataset.k]=i.value===""?null:+i.value);return o;}).filter(o=>o.packages&&o.length_cm&&o.width_cm&&o.height_cm);
+  const missing=[]; if(!document.getElementById("fCountry").value) missing.push("출발지"); if(items.some(i=>i.weight_kg_per_pkg==null)) missing.push("중량");
+  return { origin_country:document.getElementById("fCountry").value, origin_city:document.getElementById("fCity").value, dest_city:document.getElementById("fDest").value,
+    cargo_desc:document.getElementById("fDesc").value, incoterms:document.getElementById("fInc").value, urgent:document.getElementById("fUrgent").value==="true",
+    items, missing:(SHIP&&SHIP.missing||[]).filter(x=>!["출발지","포장 치수","중량"].includes(x)).concat(missing) };
+}
+async function doCalc(){
+  const sh=readForm();
+  if(!sh.items.length){ alertBox("포장 수와 치수를 한 행 이상 입력하세요."); return; }
+  try{ QUOTE=calcQuote(sh,RATES); }catch(e){ alertBox(e.message); return; }
+  renderQuote(sh,QUOTE);
+  const out=document.getElementById("mailOut"), tag=document.getElementById("mailTag");
+  document.getElementById("mailCard").style.display="";
+  if(AI.enabled()){ out.textContent="Claude가 메일을 쓰는 중..."; try{ out.textContent=await aiMail(sh,QUOTE); tag.textContent="Claude가 계산값을 그대로 사용해 작성했습니다. 보내기 전 숫자를 표와 대조하세요."; }catch(e){ out.textContent=templateMail(sh,QUOTE); tag.textContent=e.message+" · 템플릿으로 대신 작성했습니다."; } }
+  else { out.textContent=templateMail(sh,QUOTE); tag.textContent="데모 모드: 템플릿으로 작성했습니다. AI 모드에서는 문의 맥락에 맞춰 Claude가 씁니다."; }
+}
+function alertBox(msg){ document.getElementById("missingBox").innerHTML=`<div class="issue err"><span class="t">${esc(msg)}</span></div>`; }
+function renderQuote(sh,q){
+  document.getElementById("resultCard").style.display="";
+  document.getElementById("kpis").innerHTML=[["총 포장",fmt.num(q.pkgs)+"개"],["총중량 / CBM",fmt.num(q.gw,1)+"kg / "+fmt.num(q.cbm,2)+"CBM"],["항공 청구중량",fmt.num(q.chargeKg,1)+"kg"+(q.volKg>q.gw?" (부피중량)":" (실중량)")]]
+    .map(([a,b])=>`<div class="card" style="margin:0;padding:12px"><div class="tag">${a}</div><div class="kpi">${b}</div></div>`).join("");
+  document.getElementById("optTable").innerHTML=`<thead><tr><th>운송방식</th><th>산출 근거</th><th class="num">운임</th><th class="num">국내 부대비용</th><th class="num">합계</th><th>운송기간</th></tr></thead><tbody>`+
+    q.opts.map(o=>`<tr class="${o===q.rec?'best':''}"><td>${o===q.rec?'<span class="pill ok">추천</span> ':''}${o.mode}</td><td class="small muted">${o.basis}</td><td class="num">${fmt.won(o.freight)}</td><td class="num">${fmt.won(o.local)}</td><td class="num"><b>${fmt.won(o.total)}</b></td><td>${o.tt}</td></tr>`).join("")+`</tbody>`;
+  document.getElementById("recLine").innerHTML=`<b>추천: ${q.rec.mode}</b> — ${q.why}`;
+}
+fillCountries(); showRates();
+</script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>선적서류 교차검증 · 운영 과제</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../">김우균 · AI 업무개선 과제</a>
+<nav><a href="../quote/">영업: AI 견적</a><a href="../docs-check/">운영: 서류 교차검증</a></nav></div></header>
+<main><div class="wrap">
+  <span class="pill">운영 과제</span>
+  <h1>선적서류 교차검증</h1>
+  <p class="lead">Commercial Invoice, Packing List, B/L을 넣으면 AI가 각 서류의 값을 읽고, 코드가 서로 맞지 않는 곳을 찾아 정정 요청 메일까지 만듭니다.</p>
+
+  <div class="steps">
+    <div class="step ai"><b>① 읽기 · AI</b>PDF·이미지·텍스트 서류에서 번호, 당사자, 항구, 품목, 수량, 중량 추출</div><div class="arrow">→</div>
+    <div class="step code"><b>② 검증 · 코드</b>서류 간 수량·중량·포장 수·항구·운임조건, 금액 계산 대조</div><div class="arrow">→</div>
+    <div class="step human"><b>③ 판단 · 담당자</b>불일치 목록 확인, 정정 대상 결정</div><div class="arrow">→</div>
+    <div class="step ai"><b>④ 쓰기 · AI</b>Shipper 영문 정정 요청 + 화주 국문 안내</div>
+  </div>
+
+  <div id="keybar" class="keybar noprint"></div>
+
+  <div class="card noprint">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">1. 서류 넣기</h3>
+      <div class="row"><span class="tag">샘플:</span><button class="ghost" onclick="loadSample()">불일치가 있는 서류 세트</button><button class="ghost" onclick="loadSample(true)">정상 서류 세트</button></div></div>
+    <div class="grid3" style="margin-top:8px">
+      <div><label>Commercial Invoice</label><textarea id="tInv" placeholder="텍스트 붙여넣기"></textarea><input type="file" id="fInv" accept="application/pdf,image/*" class="aionly" style="margin-top:6px"></div>
+      <div><label>Packing List</label><textarea id="tPl" placeholder="텍스트 붙여넣기"></textarea><input type="file" id="fPl" accept="application/pdf,image/*" class="aionly" style="margin-top:6px"></div>
+      <div><label>B/L (Bill of Lading)</label><textarea id="tBl" placeholder="텍스트 붙여넣기"></textarea><input type="file" id="fBl" accept="application/pdf,image/*" class="aionly" style="margin-top:6px"></div>
+    </div>
+    <p class="tag" id="fileTag">PDF·이미지 파일 업로드는 AI 모드에서 사용할 수 있습니다. 파일을 고르면 그 칸의 텍스트 대신 파일을 읽습니다.</p>
+    <div class="row"><button id="btnRun" onclick="run()">교차검증 실행</button><span class="tag" id="runTag"></span></div>
+  </div>
+
+  <div class="card" id="resCard" style="display:none">
+    <h3 style="margin-top:0">2. 검증 결과</h3>
+    <div class="grid3" id="sumKpi"></div>
+    <div id="issues" style="margin-top:8px"></div>
+    <details style="margin-top:12px"><summary>추출된 값 보기</summary><div style="overflow-x:auto" id="extracted"></div></details>
+  </div>
+
+  <div class="card" id="mailCard" style="display:none">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">3. 메일 초안</h3><span class="tag" id="mailTag"></span></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><div class="row" style="justify-content:space-between"><b class="small">Shipper 정정 요청 (영문)</b><button class="ghost noprint" onclick="copyText('mailEn',this)">복사</button></div><pre class="mail" id="mailEn" style="margin-top:6px"></pre></div>
+      <div><div class="row" style="justify-content:space-between"><b class="small">화주 안내 (국문)</b><button class="ghost noprint" onclick="copyText('mailKo',this)">복사</button></div><pre class="mail" id="mailKo" style="margin-top:6px"></pre></div>
+    </div>
+  </div>
+
+  <p class="notice">샘플 서류의 회사, 번호, 선박명은 모두 가상입니다. 검증 규칙은 실무에서 자주 문제가 되는 항목 위주이며, 최종 판단은 담당자가 합니다.</p>
+</div></main>
+<footer><div class="wrap">김우균 · 셀러노트 포워딩운영팀 리드 과제 · <a href="../">과제 소개로</a></div></footer>
+
+<script src="../assets/common.js"></script>
+<script src="docs.js"></script>
+<script>
+const S_INV = `COMMERCIAL INVOICE
+Invoice No: INV-2026-1207
+Date: 2026-12-07
+Shipper: Brightway Electronics Co., Ltd. (Shenzhen, China)
+Consignee: Hanbit Trading Co., Ltd.
+Port of Loading: Shanghai, China
+Port of Discharge: Busan, Korea
+Incoterms: FOB Shanghai
+Items:
+1 | Bluetooth Speaker BT-200 | HS 8518.22 | 1,200 PCS | USD 8.50 | USD 10,200.00
+2 | USB-C Cable 1m | HS 8544.42 | 3,000 PCS | USD 0.90 | USD 2,700.00
+Total: USD 12,990.00`;
+const S_PL = `PACKING LIST
+Invoice No: INV-2026-1207
+Shipper: Brightway Electronics Co., Ltd.
+Consignee: Hanbit Trading Co., Ltd
+Port of Loading: Shanghai
+Port of Discharge: Busan
+Items:
+1 | Bluetooth Speaker BT-200 | 1,200 PCS | 60 CTNS | N.W 900.0 KG | G.W 1,020.0 KG | 3.60 CBM
+2 | USB-C Cable 1m | 3,000 PCS | 30 CTNS | N.W 270.0 KG | G.W 300.0 KG | 0.90 CBM
+Total: 90 CTNS | N.W 1,170.0 KG | G.W 1,320.0 KG | 4.50 CBM`;
+const S_BL = `BILL OF LADING
+B/L No: SHBU26120045
+Shipper: BRIGHTWAY ELECTRONICS CO., LTD.
+Consignee: HANBIT TRADING CO., LTD.
+Notify Party: SAME AS CONSIGNEE
+Vessel/Voyage: SKY PEACE 2651E
+Port of Loading: SHANGHAI, CHINA
+Port of Discharge: INCHEON, KOREA
+No. of Packages: 92 CTNS
+Gross Weight: 1,320.0 KG
+Measurement: 4.62 CBM
+Description of Goods: BLUETOOTH SPEAKER, USB-C CABLE
+Freight: FREIGHT COLLECT`;
+function loadSample(clean){
+  let inv=S_INV, bl=S_BL;
+  if(clean){ inv=inv.replace("12,990.00","12,900.00"); bl=bl.replace("INCHEON","BUSAN").replace("92 CTNS","90 CTNS").replace("4.62","4.50"); }
+  tInv.value=inv; tPl.value=S_PL; tBl.value=bl; ["fInv","fPl","fBl"].forEach(id=>document.getElementById(id).value="");
+}
+async function getDoc(tId,fId,type){
+  const t=document.getElementById(tId).value.trim(), f=document.getElementById(fId).files[0];
+  if(!t && !f) return null;
+  if(AI.enabled()) return aiParse(f?{file:f}:{text:t}, type);
+  if(f && !t) throw new Error("파일 읽기는 AI 모드에서만 됩니다. API 키를 넣거나 텍스트를 붙여넣으세요.");
+  return ruleParse(t,type);
+}
+async function run(){
+  const btn=document.getElementById("btnRun"), tag=document.getElementById("runTag");
+  btn.disabled=true; tag.textContent=AI.enabled()?"Claude가 서류 3종을 읽는 중...":"데모 모드로 읽는 중...";
+  try{
+    const [inv,pl,bl]=await Promise.all([getDoc("tInv","fInv","invoice"),getDoc("tPl","fPl","packing_list"),getDoc("tBl","fBl","bl")]);
+    if([inv,pl,bl].filter(Boolean).length<2) throw new Error("서류를 2종 이상 넣어 주세요.");
+    const res=crossCheck(inv,pl,bl);
+    render(res,inv,pl,bl);
+    tag.textContent="완료";
+    document.getElementById("mailCard").style.display="";
+    const tagM=document.getElementById("mailTag");
+    let m;
+    if(AI.enabled()){ mailEn.textContent=mailKo.textContent="Claude가 작성 중..."; try{ m=await aiMails(res,inv,pl,bl); tagM.textContent="Claude 작성 · 보내기 전 확인하세요"; }catch(e){ m=templateMails(res,inv,bl); tagM.textContent="AI 오류로 템플릿 사용"; } }
+    else { m=templateMails(res,inv,bl); tagM.textContent="데모 모드: 템플릿"; }
+    mailEn.textContent=m.en; mailKo.textContent=m.ko;
+  }catch(e){ tag.textContent=e.message; }
+  btn.disabled=false;
+}
+function render(res,inv,pl,bl){
+  document.getElementById("resCard").style.display="";
+  const e=res.issues.filter(i=>i.level==="err").length, w=res.issues.filter(i=>i.level==="warn").length;
+  sumKpi.innerHTML=[["정정 필요",e+"건","err"],["확인 권장",w+"건","warn"],["일치 확인",res.passed.join(", ")||"-","ok"]]
+    .map(([a,b,c])=>`<div class="card" style="margin:0;padding:12px"><div class="tag"><span class="pill ${c}">${a}</span></div><div class="kpi" style="font-size:${c==='ok'?'15px':'22px'}">${b}</div></div>`).join("");
+  issues.innerHTML=res.issues.length?res.issues.map(i=>`<div class="issue ${i.level}"><span class="pill ${i.level}">${i.level==="err"?"정정 필요":"확인"}</span> <span class="tag">${esc(i.area)}</span><div class="t">${esc(i.title)}</div><div class="small">${esc(i.detail)}</div></div>`).join("")
+    :`<div class="issue ok"><span class="t">서류 간 불일치가 없습니다.</span></div>`;
+  const rows=[["Invoice No","invoice_no"],["B/L No","bl_no"],["Shipper","shipper"],["Consignee","consignee"],["POL","pol"],["POD","pod"],["Incoterms","incoterms"],["Freight","freight_term"],["포장 수","total_packages"],["총중량","total_gw"],["CBM","total_cbm"],["총액","total_amount"]];
+  extracted.innerHTML=`<table><thead><tr><th>항목</th><th>Invoice</th><th>P/L</th><th>B/L</th></tr></thead><tbody>`+rows.map(([l,k])=>`<tr><td>${l}</td>${[inv,pl,bl].map(d=>`<td class="small">${d&&d[k]!=null?esc(d[k]):'<span class="muted">-</span>'}</td>`).join("")}</tr>`).join("")+`</tbody></table>`;
+}
+</script>
+</body>
+</html>
