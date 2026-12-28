@@ -344,7 +344,6 @@ $("foot").innerHTML = `김우균 · 셀러노트 포워딩운영팀 리드 과�
 // ---------- 환율: 하나은행 고시환율(네이버 금융), GitHub Actions가 주기적으로 저장한 값을 읽음 ----------
 const FX_URL = "../fx/hana.json";
 let FXDATA = null, FXTYPE = "base";
-const FXLABEL = { base: "매매기준율", tts: "송금 보낼 때", ttb: "송금 받을 때", cashBuy: "현찰 살 때", cashSell: "현찰 팔 때" };
 fetch(FX_URL, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => { FXDATA = d; applyFx(); calc(); }).catch(() => { FXDATA = false; applyFx(); });
 function applyFx() {
   const S = st(), note = $("fxNote"); if (!S || !note) return;
@@ -355,7 +354,7 @@ function applyFx() {
     const tag = $("fxTag_" + c); if (tag) tag.textContent = r && S.fxAuto[c] !== false ? "· 자동" : (S.fx[c] ? "· 직접 입력" : "");
   });
   if (FXDATA && FXDATA.rates) {
-    note.innerHTML = `하나은행 고시환율 <select style="width:auto;padding:2px 6px;font-size:12.5px" onchange="FXTYPE=this.value;Object.keys(st().fxAuto).forEach(k=>delete st().fxAuto[k]);applyFx();calc()">${Object.entries(FXLABEL).map(([k, v]) => `<option value="${k}" ${k === FXTYPE ? "selected" : ""}>${v}</option>`).join("")}</select> · ${esc(FXDATA.updated)} 기준 · 출처 네이버 금융 · 환율 칸을 고치면 직접 입력값을 씁니다.`;
+    note.innerHTML = `환율: 하나은행 고시환율 매매기준율 · ${esc(FXDATA.updated)} · 출처 네이버페이 증권 · 매시간 자동 갱신 · 환율 칸을 고치면 직접 입력값을 씁니다.`;
   } else if (FXDATA === false) note.textContent = "고시환율을 불러오지 못했습니다. 환율을 직접 입력하세요.";
   else note.textContent = "하나은행 고시환율을 불러오는 중...";
 }
