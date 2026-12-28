@@ -94,7 +94,7 @@ footer{color:var(--muted);font-size:12.5px;padding:20px 0;border-top:1px solid v
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="brand" href="../" style="color:#fff;text-decoration:none">김우균 · AI 업무개선 과제</a>
+<header class="top" style="background:#1f3864;color:#fff;border-bottom:none"><div class="wrap"><a class="brand" href="../" style="color:#fff;text-decoration:none">김우균 · AI 업무개선 과제</a>
 <nav style="font-size:14px"><a href="../quote/" style="color:#fff;margin-left:16px;opacity:.9">영업: AI 견적</a><a href="../rates/" style="color:#fff;margin-left:16px;opacity:.9">영업: 고객사 요율</a><a href="../docs-check/" style="color:#fff;margin-left:16px;opacity:.9">운영: 서류 교차검증</a><a href="../schedule/" style="color:#fff;margin-left:16px;opacity:.9">운영: 통합 스케줄</a></nav><span class="who" id="who" style="display:none"></span><span id="brand" style="display:none"></span></div></header>
 <main><div class="wrap">
   <span class="pill noprint">영업 보조</span>
@@ -370,7 +370,7 @@ function render(s, lane, lines, atcost, m) {
   $("qhead").innerHTML = `<div class="lh">${coHTML}<div class="ct">${contact}${ST.addr1 ? `<br>${esc(ST.addr1)} ${esc(ST.addr2)}` : ""}</div></div>
     <div class="qtitle">견 적 서</div>
     <table class="qinfo"><tr><th>수 신</th><td>${esc(ST.to)}</td><th>견적일자</th><td>${s.sheet.date}</td></tr>
-    <tr><th>발 신</th><td>${esc(ST.company)} / ${esc(ST.name)} ${esc(ST.title)}</td><th>유효기간</th><td>~ ${s.sheet.valid}</td></tr>
+    <tr><th>발 신</th><td>${esc((ST.name + " " + ST.title).trim())}</td><th>유효기간</th><td>~ ${s.sheet.valid}</td></tr>
     <tr><th>제 목</th><td colspan="3"><b>${esc(subjectFor(s, lane))}</b></td></tr></table>
     <div class="greet">${ST.greet.map(g => esc(String(g).replace("{운송}", s.sheet.mode))).join("<br>")}</div>`;
 }
@@ -387,7 +387,7 @@ const s0 = DATA.sheets[0];
 $("brand").innerHTML = LOGO ? `<span class="logoChip"><img src="${LOGO}" alt="${esc(ST.company)}"></span>운임 요율·견적` : `${esc(ST.company)} · 운임 요율·견적`;
 $("marks").innerHTML = MARKS ? `<img src="${MARKS}" alt="AEO 등 인증">` : "";
 if (!MARKS) $("marks").style.display = "none";
-$("meta").innerHTML = `<div>수신<b>${esc(ST.to)}</b></div><div>발신${LOGO ? `<img class="logo" src="${LOGO}" alt="${esc(ST.company)}">` : `<b>${esc(ST.company)}</b>`}</div><div>견적일자<b>${s0.date}</b></div><div>유효기간<b>~ ${s0.valid}</b></div>`;
+$("meta").innerHTML = `<div>수신<b>${esc(ST.to)}</b></div><div>발신<b>${esc((ST.name + " " + ST.title).trim())}</b></div><div>견적일자<b>${s0.date}</b></div><div>유효기간<b>~ ${s0.valid}</b></div>`;
 $("foot").innerHTML = `김우균 · 셀러노트 포워딩운영팀 리드 과제 · <a href="../">과제 소개로</a><br>실제 고객사 견적서의 구간·항목·조건 구조를 그대로 옮기고, 회사·고객 정보와 금액은 시연용으로 바꿨습니다.`;
 
 // ---------- 환율: 하나은행 고시환율(네이버 금융), GitHub Actions가 주기적으로 저장한 값을 읽음 ----------
