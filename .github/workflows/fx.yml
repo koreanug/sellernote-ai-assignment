@@ -4,7 +4,7 @@ on:
     - cron: "7 0-9 * * 1-5"   # 평일 09:07~18:07 KST, 1시간마다
   workflow_dispatch:
   push:
-    paths: [".github/workflows/fx.yml", "scripts/fetch_fx.py", "scripts/probe_fx.py"]
+    paths: [".github/workflows/fx.yml", "scripts/fetch_fx.py"]
 permissions:
   contents: write
 jobs:
@@ -12,8 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/probe_fx.py || true
-      - run: python3 scripts/fetch_fx.py
+      - run: mkdir -p fx && python3 scripts/fetch_fx.py
       - name: 바뀐 경우에만 저장
         run: |
           git config user.name "fx-bot"
