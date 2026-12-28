@@ -1,15 +1,12 @@
-import urllib.request
-U=["https://finance.naver.com/marketindex/exchangeList.naver",
-"https://finance.naver.com/marketindex/",
-"https://m.stock.naver.com/front-api/v1/marketIndex/prices?category=exchange&reutersCode=FX_USDKRW&page=1&pageSize=1",
-"https://m.stock.naver.com/front-api/marketIndex/productDetail?category=exchange&reutersCode=FX_USDKRW",
-"https://api.stock.naver.com/marketindex/exchange/FX_USDKRW",
-"https://m.stock.naver.com/front-api/marketIndex/exchange/new",
-"https://api.stock.naver.com/marketindex/majors/part1",
-"https://m.stock.naver.com/marketindex/exchange/FX_USDKRW"]
-for u in U:
-    try:
-        r=urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0","Referer":"https://m.stock.naver.com/"}),timeout=20)
-        b=r.read()[:900]
-        print("OK",r.status,u); print(b.decode('utf-8','ignore').replace('\n',' ')[:900]); print('---')
-    except Exception as e: print("ERR",u,e); print('---')
+import urllib.request, json
+for c in ["USD","JPY"]:
+    u=f"https://api.stock.naver.com/marketindex/exchange/FX_{c}KRW"
+    d=json.loads(urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"Mozilla/5.0"}),timeout=20).read())
+    def walk(o,p=""):
+        if isinstance(o,dict):
+            for k,v in o.items(): walk(v,p+"."+k)
+        elif isinstance(o,list):
+            if o: walk(o[0],p+"[0]")
+        else:
+            if "url" not in p.lower() and "chart" not in p.lower(): print(c,p,"=",str(o)[:60])
+    walk(d)
