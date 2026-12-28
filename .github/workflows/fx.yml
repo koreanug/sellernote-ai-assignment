@@ -1,0 +1,21 @@
+name: 하나은행 고시환율 갱신
+on:
+  schedule:
+    - cron: "7 0-9 * * 1-5"   # 평일 09:07~18:07 KST, 1시간마다
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/fx.yml", "scripts/fetch_fx.py"]
+permissions:
+  contents: write
+jobs:
+  fx:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/fetch_fx.py
+      - name: 바뀐 경우에만 저장
+        run: |
+          git config user.name "fx-bot"
+          git config user.email "fx-bot@users.noreply.github.com"
+          git add fx/hana.json
+          git diff --cached --quiet || (git commit -m "환율 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')" && git push)

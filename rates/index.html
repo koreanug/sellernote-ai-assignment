@@ -140,10 +140,34 @@ SERVICES.forEach((s, i) => {
   t.svcs.push(i);
 });
 const KO = { SHA:"상해", SHANGHAI:"상해", NGB:"닝보", NINGBO:"닝보", SWA:"산터우", SHANTOU:"산터우", HKG:"홍콩", KEL:"지룽", TYO:"도쿄", SIN:"싱가포르", LGB:"롱비치", "LONG BEACH":"롱비치", LAX:"LA", PVG:"상해 푸동", SZX:"선전", TPE:"타이베이", CAN:"광저우", SHEKOU:"서커우", YANTAI:"옌타이", WEIHAI:"웨이하이", PYEONGTAEK:"평택", INC:"인천", INCHEON:"인천", ICN:"인천", PUS:"부산", PUSAN:"부산" };
-function laneLabel(sv, r) { const [pk, dk] = sv.posKey, k = x => KO[norm(x)] ? ` (${KO[norm(x)]})` : ""; return `${r[pk]}${k(r[pk])} → ${r[dk]}${k(r[dk])}${r.CARRIER || r.AIRLINE ? " · " + (r.CARRIER || r.AIRLINE) : ""}${sv.variant ? " · " + sv.variant : ""}`; }
+const CODE = Object.fromEntries(Object.entries(ALIAS).map(([k, v]) => [v, k]));
+const code = x => { const n = norm(x); return CODE[n] || n; };
+const koName = x => KO[norm(x)] || KO[code(x)] || "";
+// 같은 출발·도착 구간은 하나로 묶고, 도착지 비용 포함/불포함 견적을 옵션으로 둠
 function tabLanes(t) {
-  return t.svcs.flatMap(si => SERVICES[si].freight.rows.map((r, li) => ({ si, li, label: laneLabel(SERVICES[si], r), dest: norm(r[SERVICES[si].posKey[1]]) })))
-    .sort((a, b) => a.dest.localeCompare(b.dest) || (SERVICES[a.si].variant ? 1 : 0) - (SERVICES[b.si].variant ? 1 : 0));
+  const g = {};
+  t.svcs.forEach(si => SERVICES[si].freight.rows.forEach((r, li) => {
+    const sv = SERVICES[si], [pk, dk] = sv.posKey, key = code(r[pk]) + ">" + code(r[dk]);
+    const hasDest = sv.locals.some(b => /DESTINATION/.test(b.heading)) || (/수입/.test(sv.sheet.sheet) && sv.locals.some(b => /\(ICN\)/.test(b.heading)));
+    const o = g[key] || (g[key] = { key, pol: code(r[pk]), pod: code(r[dk]), opts: [], search: "" });
+    o.opts.push({ si, li, hasDest, variant: sv.variant, carrier: r.CARRIER || r.AIRLINE || "" });
+    o.search += ` ${r[pk]} ${r[dk]} ${koName(r[pk])} ${koName(r[dk])} ${sv.variant} ${r.CARRIER || r.AIRLINE || ""}`;
+  }));
+  return Object.values(g).map(o => {
+    const k = c => koName(c) ? ` (${koName(c)})` : "";
+    const extra = o.opts.filter(x => x.variant).map(x => x.variant.split(" · ")[0]);
+    o.label = `${o.pol}${k(o.pol)} → ${o.pod}${k(o.pod)}${extra.length ? " · " + [...new Set(extra)].join(", ") + " 가능" : ""}`;
+    o.search = norm(o.search + " " + o.label);
+    return o;
+  }).sort((a, b) => a.pod.localeCompare(b.pod) || a.pol.localeCompare(b.pol));
+}
+function resolve(S) {
+  const grp = tabLanes(TABS[cur]).find(o => o.key === S.lk) || tabLanes(TABS[cur])[0];
+  S.lk = grp.key;
+  const pick = grp.opts.find(o => o.hasDest === S.dest) || grp.opts[0];
+  if (S.si !== pick.si && S.si != null) applyDef(S, SERVICES[pick.si]);
+  S.si = pick.si; S.li = pick.li; S.grp = grp;
+  return grp;
 }
 let cur = 0;
 const state = {};
@@ -176,33 +200,41 @@ function select(i) { cur = i; renderTabs(); renderInputs(); calc(); renderRatebo
 
 function renderInputs() {
   const t = TABS[cur], svcs = t.svcs.map(i => SERVICES[i]), d0 = svcs[0].def;
-  const S = state[cur] || (state[cur] = { si: t.svcs[0], li: 0, q: "", q20: 1, q40: 0, cbm: d0.cbm || 1, kg: 0, gw: d0.cw || 100, vcbm: 0, plt: d0.plt || 0, days: 0, inv: 0, fx: {}, qty: {}, off: {} });
-  const sv = svc(), rows = svcs.flatMap(allRows);
-  $("svcTitle").textContent = `${t.name} · ${sv.subject}`;
+  const S = state[cur] || (state[cur] = { lk: null, dest: t.name.includes("수입"), si: null, li: 0, q: "", q20: 1, q40: 0, cbm: d0.cbm || 1, kg: 0, gw: d0.cw || 100, vcbm: 0, plt: d0.plt || 0, days: 0, inv: 0, fx: {}, fxAuto: {}, qty: {}, off: {} });
+  const grp = resolve(S), sv = svc(), rows = svcs.flatMap(allRows);
+  $("svcTitle").textContent = `${t.name} · ${subjectFor(sv, sv.freight.rows[S.li])}`;
   const curs = [...new Set(rows.map(r => r.CUR || r.CURR).filter(c => c && c !== "KRW"))];
-  let h = `<div style="grid-column:span 2"><label>구간 검색 (출발지·도착지 코드나 도시명)</label><input id="laneQ" placeholder="예: LAX, 롱비치, 닝보" value="${esc(S.q)}" oninput="st().q=this.value;fillLanes()"></div>`;
-  h += `<div style="grid-column:span 2"><label>구간 <span id="laneCnt" class="muted"></span></label><select id="laneSel" onchange="const [a,b]=this.value.split(':');if(st().si!==+a)applyDef(st(),SERVICES[+a]);st().si=+a;st().li=+b;st().qty={};st().off={};renderInputs();calc();renderRatebook()"></select></div>`;
+  let h = `<div style="grid-column:span 2"><label>구간 검색 (출발지·도착지 코드나 도시명)</label><input id="laneQ" placeholder="예: LAX, 롱비치, 닝보, DDP" value="${esc(S.q)}" oninput="st().q=this.value;fillLanes()"></div>`;
+  h += `<div style="grid-column:span 2"><label>구간 <span id="laneCnt" class="muted"></span></label><select id="laneSel" onchange="st().lk=this.value;st().qty={};st().off={};renderInputs();calc();renderRatebook()"></select></div>`;
+  const destOpt = grp.opts.some(o => o.hasDest), noDestOpt = grp.opts.some(o => !o.hasDest);
+  h += `<div style="grid-column:1/-1" class="row"><label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" style="width:auto" ${S.dest ? "checked" : ""} onchange="st().dest=this.checked;st().qty={};st().off={};renderInputs();calc();renderRatebook()"> 도착지 비용 포함</label>` +
+    `<span class="small muted">${S.dest ? (destOpt ? "적용 견적: " + (sv.variant || "도착지 비용 포함") : "이 구간은 도착지 비용 견적이 없어 운임·출발지 비용만 보여 줍니다.") : (noDestOpt ? "운임 + 출발지 비용만 계산합니다." : "도착지 비용을 빼고 계산합니다.")}</span></div>`;
   if (t.type === "FCL") h += inp("20GP 수량", "q20") + inp("40HC 수량", "q40");
   if (t.type === "LCL") h += inp("총 CBM", "cbm", "0.01") + inp("총 중량 (kg)", "kg") + inp("팔레트 수", "plt");
-  if (t.type === "AIR") h += inp("총 중량 (kg)", "gw") + inp("총 CBM (용적중량 계산)", "vcbm", "0.01") + inp("팔레트 수", "plt") + (allRows(sv).some(r => /PLT \/ DAY/.test(r.REMARK || "")) ? inp("보관 일수", "days") : "");
+  if (t.type === "AIR") h += inp("총 중량 (kg)", "gw") + inp("총 CBM (용적중량 계산)", "vcbm", "0.01") + inp("팔레트 수", "plt") + (S.dest && allRows(sv).some(r => /PLT \/ DAY/.test(r.REMARK || "")) ? inp("보관 일수", "days") : "");
   if (allRows(sv).some(r => /INVOICE VALUE/.test(r.REMARK || ""))) h += inp("인보이스 금액 (원, 통관수수료 계산)", "inv");
-  h += curs.map(c => `<div><label>환율 ${c}→KRW</label><input type="number" step="0.01" placeholder="예: 1,450" value="${S.fx[c] || ""}" oninput="st().fx['${c}']=+this.value;calc()"></div>`).join("");
+  h += curs.map(c => `<div><label>환율 ${c}→KRW <span class="muted" id="fxTag_${c}"></span></label><input type="number" step="0.01" placeholder="환율 입력" value="${S.fx[c] || ""}" oninput="st().fx['${c}']=+this.value;st().fxAuto['${c}']=false;calc()"></div>`).join("");
+  h += `<div style="grid-column:1/-1" class="small muted" id="fxNote"></div>`;
   if (sv.note) h += `<div style="grid-column:1/-1" class="small muted">이 구간 견적 기준 화물: ${esc(sv.note)}</div>`;
   $("inputs").innerHTML = h;
-  fillLanes();
+  fillLanes(); applyFx();
 }
 function fillLanes() {
   const t = TABS[cur], S = st(), q = norm(S.q);
-  const all = tabLanes(t), list = q ? all.filter(l => norm(l.label).includes(q)) : all;
-  const show = list.some(l => l.si === S.si && l.li === S.li) ? list : [all.find(l => l.si === S.si && l.li === S.li), ...list];
-  $("laneSel").innerHTML = show.map(l => `<option value="${l.si}:${l.li}" ${l.si === S.si && l.li === S.li ? "selected" : ""}>${esc(l.label)}</option>`).join("");
+  const all = tabLanes(t), list = q ? all.filter(l => l.search.includes(q)) : all;
+  const curG = all.find(l => l.key === S.lk);
+  const show = list.some(l => l.key === S.lk) ? list : [curG, ...list];
+  $("laneSel").innerHTML = show.map(l => `<option value="${l.key}" ${l.key === S.lk ? "selected" : ""}>${esc(l.label)}</option>`).join("");
   $("laneCnt").textContent = q ? `· 검색 결과 ${list.length}건` : `· 전체 ${all.length}건`;
-  if (q && list.length && !list.some(l => l.si === S.si && l.li === S.li)) {
-    if (S.si !== list[0].si) applyDef(S, SERVICES[list[0].si]);
-    S.si = list[0].si; S.li = list[0].li; S.qty = {}; S.off = {};
+  if (q && list.length && !list.some(l => l.key === S.lk)) {
+    S.lk = list[0].key; if (/DDP/.test(q)) S.dest = true; S.qty = {}; S.off = {};
     renderInputs(); const e = $("laneQ"); e.focus(); e.setSelectionRange(e.value.length, e.value.length);
     calc(); renderRatebook();
   }
+}
+function subjectFor(sv, r) {
+  const [pk, dk] = sv.posKey;
+  return sv.subject.replace(/\(([^)]*)→[^)]*\)/, () => `(${code(r[pk])} → ${code(r[dk])}${/DDP/.test(sv.subject) ? ", DDP" : ""})`);
 }
 function inp(lb, k, step) { return `<div><label>${lb}</label><input type="number" min="0" step="${step || 1}" value="${st()[k] || 0}" oninput="st()['${k}']=+this.value;st().qty={};calc()"></div>`; }
 const st = () => state[cur];
@@ -229,12 +261,13 @@ function calc() {
     push("운임", "OCEAN FREIGHT (LCL)", lane.CUR, r, "R/T", Math.max(rt, 1), lane.REMARK, "flcl");
   } else {
     const brk = +(s.rateCol.match(/([\d,]+)\s*KG/) || [, "0"])[1].replace(/,/g, "");
-    push("운임", `AIR FREIGHT (${s.rateCol})`, lane.CUR, lane[s.rateCol], "KG", cw, (lane.REMARK || "") + (cw && cw < brk ? ` · 청구중량 ${brk.toLocaleString()}kg 미만은 별도 요율 확인` : ""), "fa");
+    push("운임", `AIR FREIGHT (${s.rateCol})`, lane.CUR, lane[s.rateCol], "KG", cw, lane.REMARK, "fa");
     if (isNum(lane.FSC)) push("운임", "FUEL SURCHARGE (FSC)", lane.CUR, lane.FSC, "KG", cw, "", "fsc"); else if (lane.FSC && lane.FSC !== "-") atcost.push({ sec: "운임", item: "FUEL SURCHARGE (FSC)", cur: lane.CUR, rate: lane.FSC, rem: "실제 선적 시 정산" });
     if (isNum(lane.SCC)) push("운임", "SECURITY CHARGE (SCC)", lane.CUR, lane.SCC, "KG", cw, "", "scc");
   }
   // 부대비용
   s.locals.forEach((b, bi) => {
+    if (!S.dest && (/DESTINATION/.test(b.heading) || (/수입/.test(s.sheet.sheet) && /\(ICN\)/.test(b.heading)))) return;
     const bport = (b.heading.match(/\(([A-Z]{3})\)/) || [])[1];
     const sec = /DESTINATION/.test(b.heading) || (/수입/.test(s.sheet.sheet) && bport && matchPort(bport, lane[dk])) ? "도착지" : "출발지";
     const tag = (b.heading.match(/\(([^)]+)\)/) || [])[1];
@@ -292,7 +325,7 @@ function render(s, lane, lines, atcost, m) {
     atcost.map(a => `<tr><td style="width:70px">${a.sec}</td><td>${esc(a.item)}</td><td>${esc(a.cur)}</td><td>${esc(a.rate)}</td><td class="small">${esc(a.rem)}</td></tr>`).join("") + `</tbody></table>` : "";
   $("remark").textContent = s.sheet.remark || "";
   $("qhead").innerHTML = `<div style="display:flex;justify-content:space-between;border-bottom:2px solid #1f3864;padding-bottom:6px;margin-bottom:8px"><b style="font-size:18px">${esc(ST.company)}</b><span class="small">${esc(ST.dept)} / ${esc(ST.name)}</span></div>
-    <div class="small">수신 : ${esc(ST.to)}<br>발신 : ${esc(ST.company)} / ${esc(ST.name)}<br>견적일자 : ${s.sheet.date} · 유효기간 : ~${s.sheet.valid}<br>제목 : ${esc(s.subject)}</div>
+    <div class="small">수신 : ${esc(ST.to)}<br>발신 : ${esc(ST.company)} / ${esc(ST.name)}<br>견적일자 : ${s.sheet.date} · 유효기간 : ~${s.sheet.valid}<br>제목 : ${esc(subjectFor(s, lane))}</div>
     <p class="small">${ST.greet.map(g => esc(String(g).replace("{운송}", s.sheet.mode))).join("<br>")}</p>`;
 }
 
@@ -307,6 +340,25 @@ $("who").textContent = `담당 ${ST.dept} ${ST.name} ${ST.title} · ${ST.hp} · 
 const s0 = DATA.sheets[0];
 $("meta").innerHTML = `<div>수신<b>${esc(ST.to)}</b></div><div>발신<b>${esc(ST.company)}</b></div><div>견적일자<b>${s0.date}</b></div><div>유효기간<b>~ ${s0.valid}</b></div>`;
 $("foot").innerHTML = `김우균 · 셀러노트 포워딩운영팀 리드 과제 · <a href="../">과제 소개로</a><br>실제 고객사 견적서의 구간·항목·조건 구조를 그대로 옮기고, 회사·고객 정보와 금액은 시연용으로 바꿨습니다.`;
+
+// ---------- 환율: 하나은행 고시환율(네이버 금융), GitHub Actions가 주기적으로 저장한 값을 읽음 ----------
+const FX_URL = "../fx/hana.json";
+let FXDATA = null, FXTYPE = "base";
+const FXLABEL = { base: "매매기준율", tts: "송금 보낼 때", ttb: "송금 받을 때", cashBuy: "현찰 살 때", cashSell: "현찰 팔 때" };
+fetch(FX_URL, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => { FXDATA = d; applyFx(); calc(); }).catch(() => { FXDATA = false; applyFx(); });
+function applyFx() {
+  const S = st(), note = $("fxNote"); if (!S || !note) return;
+  document.querySelectorAll('#inputs input[placeholder="환율 입력"]').forEach(inpEl => {
+    const c = (inpEl.getAttribute("oninput").match(/fx\['(\w+)'\]/) || [])[1]; if (!c) return;
+    const r = FXDATA && FXDATA.rates && FXDATA.rates[c] && FXDATA.rates[c][FXTYPE];
+    if (r && S.fxAuto[c] !== false) { S.fx[c] = r; inpEl.value = r; }
+    const tag = $("fxTag_" + c); if (tag) tag.textContent = r && S.fxAuto[c] !== false ? "· 자동" : (S.fx[c] ? "· 직접 입력" : "");
+  });
+  if (FXDATA && FXDATA.rates) {
+    note.innerHTML = `하나은행 고시환율 <select style="width:auto;padding:2px 6px;font-size:12.5px" onchange="FXTYPE=this.value;Object.keys(st().fxAuto).forEach(k=>delete st().fxAuto[k]);applyFx();calc()">${Object.entries(FXLABEL).map(([k, v]) => `<option value="${k}" ${k === FXTYPE ? "selected" : ""}>${v}</option>`).join("")}</select> · ${esc(FXDATA.updated)} 기준 · 출처 네이버 금융 · 환율 칸을 고치면 직접 입력값을 씁니다.`;
+  } else if (FXDATA === false) note.textContent = "고시환율을 불러오지 못했습니다. 환율을 직접 입력하세요.";
+  else note.textContent = "하나은행 고시환율을 불러오는 중...";
+}
 select(0);
 </script>
 </body>
