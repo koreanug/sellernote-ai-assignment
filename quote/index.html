@@ -7,7 +7,7 @@
 </head>
 <body>
 <header class="top"><div class="wrap"><a class="brand" href="../">김우균 · AI 업무개선 과제</a>
-<nav><a href="../quote/">영업: AI 견적</a><a href="../docs-check/">운영: 서류 교차검증</a></nav></div></header>
+<nav><a href="../quote/">영업: AI 견적</a><a href="../docs-check/">운영: 서류 교차검증</a><a href="../schedule/">운영: 통합 스케줄</a></nav></div></header>
 <main><div class="wrap">
   <span class="pill">영업 과제</span>
   <h1>AI 견적 어시스턴트</h1>
@@ -163,7 +163,10 @@ function renderQuote(sh,q){
     .map(([a,b])=>`<div class="card" style="margin:0;padding:12px"><div class="tag">${a}</div><div class="kpi">${b}</div></div>`).join("");
   document.getElementById("optTable").innerHTML=`<thead><tr><th>운송방식</th><th>산출 근거</th><th class="num">운임</th><th class="num">국내 부대비용</th><th class="num">합계</th><th>운송기간</th></tr></thead><tbody>`+
     q.opts.map(o=>`<tr class="${o===q.rec?'best':''}"><td>${o===q.rec?'<span class="pill ok">추천</span> ':''}${o.mode}</td><td class="small muted">${o.basis}</td><td class="num">${fmt.won(o.freight)}</td><td class="num">${fmt.won(o.local)}</td><td class="num"><b>${fmt.won(o.total)}</b></td><td>${o.tt}</td></tr>`).join("")+`</tbody>`;
-  document.getElementById("recLine").innerHTML=`<b>추천: ${q.rec.mode}</b> — ${q.why}`;
+  const PORT_OF={"상해":"SHA","심천":"SHK","청도":"TAO","닝보":"NGB","광저우":"SHK","천진":"TAO","호치민":"SGN","하노이":"HPH","하이퐁":"HPH","도쿄":"TYO","오사카":"OSA"};
+  const pol=PORT_OF[sh.origin_city], pod=/인천/.test(sh.dest_city||"")?"INC":"PUS";
+  const link=pol?` · <a href="../schedule/?pol=${pol}&pod=${pod}">${pol} → ${pod} 선박 스케줄 보기</a>`:"";
+  document.getElementById("recLine").innerHTML=`<b>추천: ${q.rec.mode}</b> — ${q.why}${link}`;
 }
 fillCountries(); showRates();
 </script>

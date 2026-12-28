@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>선사 통합 스케줄 조회 · 운영 보조</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+.wrap.wide{max-width:1280px}
+.search{display:grid;grid-template-columns:150px 1.3fr 1fr 1.3fr 1fr auto auto;gap:10px;align-items:end}
+@media (max-width:980px){.search{grid-template-columns:1fr 1fr}}
+.tabs{display:flex;gap:6px}
+.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:7px;border:1.5px solid;cursor:pointer;background:#fff;user-select:none}
+.chip.off{opacity:.35;text-decoration:line-through}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0}
+.monthnav{display:flex;align-items:center;gap:14px;font-size:20px;font-weight:700;color:var(--navy)}
+.monthnav button{padding:4px 12px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.cal .h{background:var(--navy);color:#fff;text-align:center;font-weight:700;font-size:13px;padding:7px 0}
+.cal .h.sun{background:#9b1c1c} .cal .h.sat{background:#2c5b9e}
+.cal .d{min-height:118px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:6px 7px;font-size:12px}
+.cal .d:nth-child(7n+1){border-left:none}
+.cal .d.blank{background:#f7f8fa}
+.cal .d .n{font-weight:700;font-size:14px;margin-bottom:3px} .cal .d.sun .n{color:#b91c1c} .cal .d.sat .n{color:#1d4ed8}
+.cal .d.today{background:#fffbea}
+.ev{display:block;font-weight:600;line-height:1.35;margin:2px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev:hover{text-decoration:underline}
+.ev.closed{opacity:.55;text-decoration:line-through} .ev .ts{font-weight:400;color:var(--muted)}
+.legend{font-size:12.5px;color:var(--muted)}
+.sum{font-size:14px;color:var(--muted)} .sum b{color:var(--navy);font-size:17px}
+#detail{position:fixed;right:20px;bottom:20px;width:340px;max-width:calc(100vw - 40px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:16px;display:none;z-index:9}
+#detail table td,#detail table th{padding:5px 6px;font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:10}
+.modal .box{background:#fff;border-radius:12px;padding:18px;width:680px;max-width:calc(100vw - 30px);max-height:90vh;overflow:auto}
+.src{font-size:11px;color:var(--accent)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../">김우균 · AI 업무개선 과제</a>
+<nav><a href="../quote/">영업: AI 견적</a><a href="../docs-check/">운영: 서류 교차검증</a><a href="../schedule/">운영: 통합 스케줄</a></nav></div></header>
+<main><div class="wrap wide">
+  <span class="pill">운영 보조</span>
+  <h1>선사 통합 스케줄 조회</h1>
+  <p class="lead">선사 사이트를 하나씩 돌며 찾던 스케줄을 한 화면에서 비교합니다. 선사에서 받은 스케줄 메일도 붙여넣으면 AI가 읽어 같은 달력에 합칩니다.</p>
+
+  <div id="keybar" class="keybar noprint"></div>
+
+  <div class="card">
+    <div class="search">
+      <div><label>연/월</label><input type="month" id="ym"></div>
+      <div><label>POL (출발항)</label><input id="pol" list="portList" placeholder="예: SHANGHAI (SHA)"></div>
+      <div><label>POL 터미널</label><select id="polTml"></select></div>
+      <div><label>POD (도착항)</label><input id="pod" list="portList" placeholder="예: BUSAN (PUS)"></div>
+      <div><label>POD 터미널</label><select id="podTml"></select></div>
+      <div><button class="ghost" id="btnFav" title="현재 구간 즐겨찾기">☆ 즐겨찾기</button></div>
+      <div><button id="btnSearch">조회</button></div>
+    </div>
+    <datalist id="portList"></datalist>
+    <div class="row" id="favs" style="margin-top:10px"></div>
+  </div>
+
+  <div class="bar">
+    <div class="tabs"><button class="on" data-v="cal">캘린더</button><button data-v="list">리스트</button><button data-v="route">노선</button></div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="bar">
+    <input id="vesselQ" placeholder="선명 검색" style="max-width:220px">
+    <div class="monthnav"><button class="ghost" id="prevM">◀</button><span id="mTitle"></span><button class="ghost" id="nextM">▶</button></div>
+    <div class="row">
+      <label style="margin:0">직항/환적</label>
+      <select id="routeF" style="width:110px"><option value="ALL">전체</option><option value="Direct">직항</option><option value="T/S">환적</option></select>
+      <button class="ghost" id="btnImport">+ 선사 스케줄 붙여넣기</button>
+      <button id="btnCsv">엑셀 받기</button>
+    </div>
+  </div>
+  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+    <div class="sum" id="sum"></div>
+    <div class="legend">취소선 = 화물 마감 지남 · <span class="ts">(T/S)</span> = 환적 · <span class="src">●</span> = 붙여넣어 가져온 스케줄</div>
+  </div>
+  <div class="row small" id="cacheBar" style="margin-bottom:10px;gap:14px"></div>
+  <div id="view"></div>
+
+  <p class="notice" style="margin-top:16px">15개 선사와 선박, 항차, 일정은 시연용 가상 데이터입니다. 선사별 조회는 어댑터 구조로 분리해 두었고, 실제 운영에서는 이 자리에 선사 API·EDI 조회를 서버에서 연결합니다. 캐시 규칙: POL/POD별 스케줄 30분, 노선·서비스 레인 24시간.</p>
+</div></main>
+
+<div id="detail"></div>
+<div class="modal" id="modal"><div class="box">
+  <div class="row" style="justify-content:space-between"><h3 style="margin:0">선사 스케줄 붙여넣기</h3><button class="ghost" onclick="closeModal()">닫기</button></div>
+  <p class="small muted">선사·파트너에게 받은 스케줄 메일이나 표를 그대로 붙여넣으세요. AI 모드에서는 형식이 달라도 Claude가 읽고, 데모 모드에서는 샘플 형식만 읽습니다. 현재 조회 중인 구간으로 들어갑니다.</p>
+  <div class="grid2"><div><label>선사</label><select id="impCarrier"></select></div><div><label>구간</label><input id="impLane" disabled></div></div>
+  <label>스케줄 내용</label><textarea id="impText" style="min-height:180px"></textarea>
+  <div class="row" style="margin-top:10px"><button class="ghost" onclick="impText.value=IMPORT_SAMPLE;impCarrier.value='SWS'">샘플 넣기</button><button id="btnDoImport">읽어서 추가</button><button class="ghost" onclick="clearImported()">가져온 스케줄 모두 지우기</button><span class="tag" id="impTag"></span></div>
+</div></div>
+
+<footer><div class="wrap">김우균 · 셀러노트 포워딩운영팀 리드 과제 · <a href="../">과제 소개로</a></div></footer>
+
+<script src="../assets/common.js"></script>
+<script src="schedule.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let state = { view: "cal", off: new Set(), rows: [], pol: "SHA", pod: "PUS" };
+const now = new Date();
+const DOW = ["SUN","MON","TUE","WED","THU","FRI","SAT"];
+
+function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+function portLabel(c) { return `${PORTS[c].name} (${c})`; }
+function portCode(v) { const m = (v || "").match(/\(([A-Z]{3})\)/); if (m && PORTS[m[1]]) return m[1]; const u = (v || "").trim().toUpperCase(); return Object.keys(PORTS).find(k => k === u || PORTS[k].name === u || PORTS[k].ko === v.trim()) || null; }
+function fillTml(sel, code) { sel.innerHTML = `<option value="ALL">전체</option>` + (code ? PORTS[code].tml.map(t => `<option>${t}</option>`).join("") : ""); }
+
+function init() {
+  $("portList").innerHTML = Object.keys(PORTS).map(c => `<option value="${portLabel(c)}">${PORTS[c].ko}</option>`).join("");
+  const q = new URLSearchParams(location.search);
+  state.pol = portCode(q.get("pol") || "") || "SHA"; state.pod = portCode(q.get("pod") || "") || "PUS";
+  $("pol").value = portLabel(state.pol); $("pod").value = portLabel(state.pod);
+  fillTml($("polTml"), state.pol); fillTml($("podTml"), state.pod);
+  $("ym").value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+  $("chips").innerHTML = `<span class="chip" id="chipAll" style="border-color:#94a3b8;color:#334155">전체</span>` +
+    CARRIERS.map(c => `<span class="chip" data-c="${c.code}" style="border-color:${c.color};color:${c.color}"><span class="dot" style="background:${c.color}"></span>${c.name}</span>`).join("");
+  $("chips").onclick = e => { const ch = e.target.closest(".chip"); if (!ch) return;
+    if (ch.id === "chipAll") state.off = state.off.size ? new Set() : new Set(CARRIERS.map(c => c.code));
+    else { const c = ch.dataset.c; state.off.has(c) ? state.off.delete(c) : state.off.add(c); } render(); };
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { state.view = b.dataset.v; document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b)); render(); });
+  $("pol").onchange = () => fillTml($("polTml"), portCode($("pol").value));
+  $("pod").onchange = () => fillTml($("podTml"), portCode($("pod").value));
+  $("btnSearch").onclick = () => search(); $("prevM").onclick = () => shiftMonth(-1); $("nextM").onclick = () => shiftMonth(1);
+  ["vesselQ", "routeF", "polTml", "podTml"].forEach(id => $(id).addEventListener("input", render));
+  $("btnCsv").onclick = downloadCsv; $("btnFav").onclick = addFav; $("btnImport").onclick = openModal; $("btnDoImport").onclick = doImport;
+  $("impCarrier").innerHTML = CARRIERS.map(c => `<option value="${c.code}">${c.name}</option>`).join("");
+  document.addEventListener("click", e => { if (!e.target.closest("#detail") && !e.target.closest(".ev") && !e.target.closest("tr[data-i]")) $("detail").style.display = "none"; });
+  renderFavs(); search();
+}
+function shiftMonth(n) { const [y, m] = $("ym").value.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); $("ym").value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; search(); }
+async function search(force = false) {
+  const pol = portCode($("pol").value), pod = portCode($("pod").value);
+  if (!pol || !pod) { $("view").innerHTML = `<div class="issue err"><span class="t">출발항과 도착항을 목록에서 골라 주세요.</span></div>`; return; }
+  if (pol !== state.pol) fillTml($("polTml"), pol); if (pod !== state.pod) fillTml($("podTml"), pod);
+  state.pol = pol; state.pod = pod;
+  const [y, m] = $("ym").value.split("-").map(Number);
+  $("btnSearch").disabled = true;
+  const t0 = performance.now();
+  const res = await loadSchedules(pol, pod, y, m, { force, onProgress: msg => { $("cacheBar").innerHTML = `<span class="pill">${msg}</span>`; } });
+  const ms = Math.round(performance.now() - t0);
+  const imported = (store("sched_import") || []).filter(r => r.pol === pol && r.pod === pod && r.etd.startsWith(`${y}-${pad(m)}`));
+  state.rows = res.rows.concat(imported).sort((a, b) => a.etd.localeCompare(b.etd) || a.carrier.localeCompare(b.carrier));
+  state.lanes = res.lanes; state.meta = res.meta; state.ms = ms;
+  $("btnSearch").disabled = false;
+  renderCache(); render();
+}
+function ago(t) { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? `${s}초 전` : s < 3600 ? `${Math.floor(s / 60)}분 전` : `${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분 전`; }
+function left(t, ttl) { const s = Math.max(0, Math.round((t + ttl - Date.now()) / 1000)); return s < 3600 ? `${Math.ceil(s / 60)}분 후` : `${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분 후`; }
+function renderCache() {
+  const m = state.meta; if (!m) { $("cacheBar").innerHTML = ""; return; }
+  const ops = new Set(state.lanes.map(l => l.carrier)).size;
+  $("cacheBar").innerHTML =
+    `<span><span class="pill ${m.schedFromCache ? "ok" : ""}">스케줄 ${m.schedFromCache ? "캐시" : "새로 조회"}</span> ${ago(m.schedAt)} 기준 · ${left(m.schedAt, TTL.schedule)} 만료 (POL/POD별 30분)</span>` +
+    `<span><span class="pill ${m.lanesFromCache ? "ok" : ""}">노선·서비스 레인 ${m.lanesFromCache ? "캐시" : "새로 조회"}</span> ${ago(m.lanesAt)} 기준 · ${left(m.lanesAt, TTL.lanes)} 만료 (24시간)</span>` +
+    `<span class="muted">${CARRIERS.length}개 선사 조회 · ${ops}개 선사 운항 · ${state.ms}ms${m.failed.length ? " · 응답 실패 " + m.failed.join(", ") : ""}</span>` +
+    `<button class="ghost" style="padding:3px 10px" onclick="search(true)">캐시 무시하고 새로 조회</button>`;
+}
+function filtered() {
+  const q = $("vesselQ").value.trim().toUpperCase(), rf = $("routeF").value, pt = $("polTml").value, dt = $("podTml").value;
+  return state.rows.filter(r => !state.off.has(r.carrier) && (!q || r.vessel.includes(q)) && (rf === "ALL" || r.route === rf) && (pt === "ALL" || r.polTml === pt) && (dt === "ALL" || r.podTml === dt));
+}
+function evLabel(r) { return `[${r.carrier}] ${r.vessel}/${r.voyage}`; }
+function render() {
+  document.querySelectorAll(".chip[data-c]").forEach(ch => ch.classList.toggle("off", state.off.has(ch.dataset.c)));
+  const [y, m] = $("ym").value.split("-").map(Number);
+  $("mTitle").textContent = `${y}년 ${m}월`;
+  const rows = filtered(); state.shown = rows;
+  const svc = new Set(rows.map(r => r.carrier + r.service)).size;
+  $("sum").innerHTML = state.rows.length ? `<b>${rows.length}</b> 항차 · <b>${svc}</b> 노선 · ${state.pol} → ${state.pod} · ${y}.${pad(m)}` : `이 구간은 시연 데이터가 없습니다. 한국 항구(부산·인천)와 아시아 주요 항구 사이를 골라 주세요.`;
+  if (state.view === "cal") renderCal(rows, y, m); else if (state.view === "list") renderList(rows); else renderRoute(rows);
+}
+function renderCal(rows, y, m) {
+  const first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
+  let h = DOW.map((d, i) => `<div class="h ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${d}</div>`).join("");
+  for (let i = 0; i < first.getDay(); i++) h += `<div class="d blank"></div>`;
+  for (let day = 1; day <= days; day++) {
+    const ds = `${y}-${pad(m)}-${pad(day)}`, dw = (first.getDay() + day - 1) % 7;
+    const evs = rows.map((r, i) => [r, i]).filter(([r]) => r.etd === ds);
+    h += `<div class="d ${dw === 0 ? "sun" : dw === 6 ? "sat" : ""} ${ds === ymd(now) ? "today" : ""}"><div class="n">${day}</div>` +
+      evs.map(([r, i]) => `<span class="ev ${isClosed(r, now) ? "closed" : ""}" data-i="${i}" style="color:${(CMAP[r.carrier] || {}).color || "#333"}" title="${esc(evLabel(r))}">${r.source === "import" ? '<span class="src">● </span>' : ""}${esc(evLabel(r))}${r.route === "T/S" ? ' <span class="ts">(T/S)</span>' : ""}</span>`).join("") + `</div>`;
+  }
+  const tail = (7 - (first.getDay() + days) % 7) % 7; for (let i = 0; i < tail; i++) h += `<div class="d blank"></div>`;
+  $("view").innerHTML = `<div class="cal">${h}</div>`;
+  $("view").querySelectorAll(".ev").forEach(el => el.onclick = () => showDetail(rows[+el.dataset.i]));
+}
+function renderList(rows) {
+  $("view").innerHTML = `<div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th>선사</th><th>선명/항차</th><th>서비스</th><th>POL TML</th><th>ETD</th><th>ETA</th><th class="num">T/T</th><th>직항/환적</th><th>서류마감</th><th>화물마감</th></tr></thead><tbody>` +
+    rows.map((r, i) => `<tr data-i="${i}" style="cursor:pointer;${isClosed(r, now) ? "opacity:.5;text-decoration:line-through" : ""}"><td style="color:${(CMAP[r.carrier] || {}).color};font-weight:600">${(CMAP[r.carrier] || {}).name || r.carrier}</td><td>${r.source === "import" ? '<span class="src">● </span>' : ""}${esc(r.vessel)} / ${esc(r.voyage)}</td><td>${r.service}</td><td>${esc(r.polTml)}</td><td>${r.etd}</td><td>${r.eta}</td><td class="num">${r.tt}일</td><td>${r.route}${r.via ? " · " + r.via : ""}</td><td class="small">${r.docCut}</td><td class="small">${r.cargoCut}</td></tr>`).join("") +
+    `</tbody></table></div>`;
+  $("view").querySelectorAll("tr[data-i]").forEach(el => el.onclick = () => showDetail(rows[+el.dataset.i]));
+}
+function renderRoute(rows) {
+  const L = (state.lanes || []).filter(l => !state.off.has(l.carrier) && ($("routeF").value === "ALL" || l.route === $("routeF").value)
+    && ($("polTml").value === "ALL" || l.polTml === $("polTml").value) && ($("podTml").value === "ALL" || l.podTml === $("podTml").value)).sort((a, b) => a.tt - b.tt);
+  $("view").innerHTML = `<div class="card" style="padding:0;overflow-x:auto"><table><thead><tr><th>선사</th><th>서비스</th><th>출항 요일</th><th>POL TML → POD TML</th><th class="num">T/T</th><th>직항/환적</th><th class="num">이달 항차</th><th>다음 출항</th></tr></thead><tbody>` +
+    L.map(l => { const calls = rows.filter(r => r.carrier === l.carrier && r.service === l.service), next = calls.find(x => !isClosed(x, now));
+      return `<tr><td style="color:${(CMAP[l.carrier] || {}).color};font-weight:600">${(CMAP[l.carrier] || {}).name || l.carrier}</td><td>${l.service}</td><td>${DOW[l.dow]}</td><td>${esc(l.polTml)} → ${esc(l.podTml)}</td><td class="num">${l.tt}일</td><td>${l.route}${l.via ? " · " + l.via : ""}</td><td class="num">${calls.length}</td><td>${next ? next.etd + " " + esc(next.vessel) : '<span class="muted">이달 마감</span>'}</td></tr>`; }).join("") +
+    `</tbody></table></div><p class="small muted">노선·서비스 레인 정보는 24시간 캐시를 씁니다. T/T가 짧은 노선부터 보여 줍니다.</p>`;
+}
+function showDetail(r) {
+  const c = CMAP[r.carrier] || { name: r.carrier, color: "#333" };
+  $("detail").innerHTML = `<div class="row" style="justify-content:space-between"><b style="color:${c.color}">${c.name}</b><button class="ghost" style="padding:3px 9px" onclick="detail.style.display='none'">닫기</button></div>
+    <div style="font-size:17px;font-weight:700;margin:6px 0">${esc(r.vessel)} / ${esc(r.voyage)}</div>
+    <table><tr><th>서비스</th><td>${r.service}</td></tr><tr><th>구간</th><td>${r.pol} ${esc(r.polTml)} → ${r.pod} ${esc(r.podTml)}</td></tr>
+    <tr><th>ETD / ETA</th><td>${r.etd} → ${r.eta} (${r.tt}일)</td></tr><tr><th>경로</th><td>${r.route}${r.via ? " (환적 " + r.via + ")" : ""}</td></tr>
+    <tr><th>서류 마감</th><td>${r.docCut}</td></tr><tr><th>화물 마감</th><td>${r.cargoCut}${isClosed(r, now) ? ' <span class="pill err">마감</span>' : ' <span class="pill ok">부킹 가능</span>'}</td></tr>
+    <tr><th>출처</th><td>${r.source === "import" ? "붙여넣은 스케줄" : "시연 데이터"}</td></tr></table>`;
+  $("detail").style.display = "block";
+}
+function downloadCsv() {
+  const blob = new Blob([toCSV(state.shown || [])], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `schedule_${state.pol}_${state.pod}_${$("ym").value}.csv`; a.click();
+}
+function addFav() { const f = store("sched_favs") || []; const k = `${state.pol}-${state.pod}`; if (!f.includes(k)) f.push(k); store("sched_favs", f); renderFavs(); }
+function renderFavs() {
+  const f = store("sched_favs") || [];
+  $("favs").innerHTML = f.length ? `<span class="tag">즐겨찾기:</span>` + f.map(k => `<span class="chip" style="border-color:#cbd5e1;color:#334155" data-k="${k}">${k.replace("-", " → ")} <span data-x="${k}" title="삭제">✕</span></span>`).join("") : "";
+  $("favs").querySelectorAll(".chip").forEach(ch => ch.onclick = e => {
+    if (e.target.dataset.x) { store("sched_favs", (store("sched_favs") || []).filter(x => x !== e.target.dataset.x)); renderFavs(); return; }
+    const [a, b] = ch.dataset.k.split("-"); $("pol").value = portLabel(a); $("pod").value = portLabel(b); search();
+  });
+}
+function openModal() { $("impLane").value = `${state.pol} → ${state.pod}`; $("impTag").textContent = ""; $("modal").style.display = "flex"; }
+function closeModal() { $("modal").style.display = "none"; }
+async function doImport() {
+  const text = $("impText").value.trim(); if (!text) return;
+  const [y, m] = $("ym").value.split("-").map(Number);
+  const ctx = { carrier: $("impCarrier").value, pol: state.pol, pod: state.pod, year: y, month: m };
+  const btn = $("btnDoImport"); btn.disabled = true; $("impTag").textContent = AI.enabled() ? "Claude가 읽는 중..." : "샘플 형식으로 읽는 중...";
+  try {
+    const rows = AI.enabled() ? await aiImport(text, ctx) : ruleImport(text, ctx);
+    if (!rows.length) throw new Error(AI.enabled() ? "읽을 수 있는 항차가 없습니다." : "데모 모드는 샘플 형식만 읽습니다. API 키를 넣으면 자유 형식도 읽습니다.");
+    store("sched_import", (store("sched_import") || []).concat(rows));
+    $("impTag").textContent = `${rows.length}개 항차를 추가했습니다.`;
+    const first = rows[0].etd.slice(0, 7); if (first !== $("ym").value) $("ym").value = first;
+    search(); setTimeout(closeModal, 700);
+  } catch (e) { $("impTag").textContent = e.message; }
+  btn.disabled = false;
+}
+function clearImported() { store("sched_import", []); $("impTag").textContent = "지웠습니다."; search(); }
+init();
+</script>
+</body>
+</html>
