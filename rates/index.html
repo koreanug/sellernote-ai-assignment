@@ -99,10 +99,9 @@ footer{color:var(--muted);font-size:12.5px;padding:20px 0;border-top:1px solid v
 <main><div class="wrap">
   <span class="pill noprint">영업 보조</span>
   <h1 id="h1" class="noprint"></h1>
+  <p class="small muted noprint" style="margin:0 0 6px">※ 시연용 샘플입니다. 회사명·고객사·금액은 실제와 다릅니다.</p>
   <p class="lead noprint">담당 고객사에 견적서 엑셀 대신 링크 하나로 요율을 공유하는 페이지입니다. 구간과 화물 정보를 넣으면 요율표 기준 예상 비용이 바로 계산됩니다. 결과는 견적서 형태로 인쇄하거나 PDF로 저장할 수 있습니다.</p>
 
-  <div class="card noprint"><div class="meta" id="meta"></div></div>
-  <p class="small muted noprint" style="margin:-6px 0 14px">※ 시연용 샘플입니다. 회사명·고객사·금액은 실제와 다릅니다.</p>
 
   <div class="steps">
     <div class="step"><b>① 운송 선택</b>해상 FCL·LCL, 항공 수출입 중 선택</div>
@@ -364,7 +363,8 @@ function render(s, lane, lines, atcost, m) {
   $("calc").innerHTML = h;
   $("atcost").innerHTML = atcost.length ? `<div class="sec">실비(At Cost) · 조건부 항목 — 합계에 포함되지 않음</div><table><tbody>` +
     atcost.map(a => `<tr><td style="width:70px">${a.sec}</td><td>${esc(a.item)}</td><td>${esc(a.cur)}</td><td>${esc(a.rate)}</td><td class="small">${esc(a.rem)}</td></tr>`).join("") + `</tbody></table>` : "";
-  $("remark").textContent = s.sheet.remark || "";
+  const rm = (s.sheet.remark || "").trim(), nRm = (rm.match(/^\d+\./gm) || []).length;
+  $("remark").textContent = (rm ? rm + "\n" : "") + `${nRm + 1}. 견적 유효기간: ${s.sheet.date} ~ ${s.sheet.valid}`;
   const coHTML = LOGO ? `<img src="${LOGO}" alt="${esc(ST.company)}">` : `<span class="co">${esc(ST.company)}</span>`;
   const contact = [ST.dept && `${ST.dept} ${ST.name} ${ST.title}`.trim(), ST.hp && `H/P ${ST.hp}`, ST.email].filter(Boolean).map(esc).join("<br>");
   $("qhead").innerHTML = `<div class="lh">${coHTML}<div class="ct">${contact}${ST.addr1 ? `<br>${esc(ST.addr1)} ${esc(ST.addr2)}` : ""}</div></div>
@@ -387,7 +387,6 @@ const s0 = DATA.sheets[0];
 $("brand").innerHTML = LOGO ? `<span class="logoChip"><img src="${LOGO}" alt="${esc(ST.company)}"></span>운임 요율·견적` : `${esc(ST.company)} · 운임 요율·견적`;
 $("marks").innerHTML = MARKS ? `<img src="${MARKS}" alt="AEO 등 인증">` : "";
 if (!MARKS) $("marks").style.display = "none";
-$("meta").innerHTML = `<div>수신<b>${esc(ST.to)}</b></div><div>발신<b>${esc((ST.name + " " + ST.title).trim())}</b></div><div>견적일자<b>${s0.date}</b></div><div>유효기간<b>~ ${s0.valid}</b></div>`;
 $("foot").innerHTML = `김우균 · 셀러노트 포워딩운영팀 리드 과제 · <a href="../">과제 소개로</a><br>실제 고객사 견적서의 구간·항목·조건 구조를 그대로 옮기고, 회사·고객 정보와 금액은 시연용으로 바꿨습니다.`;
 
 // ---------- 환율: 하나은행 고시환율(네이버 금융), GitHub Actions가 주기적으로 저장한 값을 읽음 ----------
