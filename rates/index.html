@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>고객사 전용 요율·견적 페이지 (샘플) · 영업 보조</title>
+<style>
+:root{--ink:#16202c;--muted:#5b6776;--line:#e3e7ec;--bg:#f6f8fa;--navy:#1f3864;--accent:#2563eb;--soft:#e8f0fe;--ok:#137a3e;--oksoft:#e6f4ea;--warn:#a15c00;--warnsoft:#fff4e0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Pretendard,-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;font-size:14.5px}
+header.top{background:var(--navy);color:#fff}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+header.top .wrap{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;gap:12px;flex-wrap:wrap}
+header.top .brand{font-weight:700} header.top .who{font-size:13px;opacity:.9}
+main{padding:24px 0 50px}
+h1{font-size:25px;margin:0 0 4px;letter-spacing:-.4px} h3{font-size:16px;margin:0 0 10px}
+.lead{color:var(--muted);margin:0 0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:10px} .meta div{font-size:13px;color:var(--muted)} .meta b{display:block;color:var(--ink);font-size:15px}
+@media(max-width:760px){.meta{grid-template-columns:1fr 1fr}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 13px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.step{flex:1;min-width:150px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px}
+.step b{display:block;color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px} @media(max-width:760px){.grid{grid-template-columns:1fr 1fr}}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 4px}
+input,select{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--soft);border-color:var(--accent)}
+input.q{width:72px;padding:4px 6px;text-align:right}
+button.b{font:inherit;font-size:14px;font-weight:600;padding:8px 15px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.g{background:#fff;color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f1f4f7;font-weight:600;color:#334;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.off td{color:#9aa5b1} tr.sel td{background:#f0f7ff}
+.sec{font-weight:700;color:var(--navy);margin:16px 0 6px;font-size:14px}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--accent)}
+.pill.ok{background:var(--oksoft);color:var(--ok)} .pill.w{background:var(--warnsoft);color:var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px} .kpi{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi span{font-size:12px;color:var(--muted)} .kpi b{display:block;font-size:20px;color:var(--navy)}
+@media(max-width:760px){.kpis{grid-template-columns:1fr}}
+.remark{white-space:pre-wrap;background:#fffbea;border:1px solid #f3e3a3;border-radius:8px;padding:10px 12px;font-size:13px}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.qhead{display:none}
+footer{color:var(--muted);font-size:12.5px;padding:20px 0;border-top:1px solid var(--line)}
+@media print{
+  header.top,.tabs,.steps,.noprint,footer{display:none!important}
+  body{background:#fff;font-size:12px} .card{border:none;padding:0;margin:0 0 10px} main{padding:0}
+  .qhead{display:block} input.q{border:none;width:52px;padding:0;font:inherit;font-size:12px} tr.off{display:none} th,td{padding:5px 6px} details{display:none}
+  @page{size:A4;margin:14mm}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../" style="color:#fff;text-decoration:none">김우균 · AI 업무개선 과제</a>
+<nav style="font-size:14px"><a href="../quote/" style="color:#fff;margin-left:16px;opacity:.9">영업: AI 견적</a><a href="../rates/" style="color:#fff;margin-left:16px;opacity:.9">영업: 고객사 요율</a><a href="../docs-check/" style="color:#fff;margin-left:16px;opacity:.9">운영: 서류 교차검증</a><a href="../schedule/" style="color:#fff;margin-left:16px;opacity:.9">운영: 통합 스케줄</a></nav><span class="who" id="who" style="display:none"></span></div></header>
+<main><div class="wrap">
+  <span class="pill noprint">영업 보조</span>
+  <h1 id="h1" class="noprint"></h1>
+  <p class="lead noprint">담당 고객사에 견적서 엑셀 대신 링크 하나로 요율을 공유하는 페이지입니다. 구간과 화물 정보를 넣으면 요율표 기준 예상 비용이 바로 계산됩니다. 결과는 견적서 형태로 인쇄하거나 PDF로 저장할 수 있습니다.</p>
+
+  <div class="card noprint"><div class="meta" id="meta"></div></div>
+  <p class="small muted noprint" style="margin:-6px 0 14px">※ 시연용 샘플입니다. 회사명·고객사·금액은 실제와 다릅니다.</p>
+
+  <div class="steps">
+    <div class="step"><b>① 운송 선택</b>해상 FCL·LCL, 항공 수출입 중 선택</div>
+    <div class="step"><b>② 구간·화물 입력</b>컨테이너 수 또는 CBM·중량</div>
+    <div class="step"><b>③ 자동 계산</b>운임 + 출발지·도착지 부대비용</div>
+    <div class="step"><b>④ 견적서 저장</b>인쇄 또는 PDF</div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="card">
+    <div class="qhead" id="qhead"></div>
+    <h3 id="svcTitle"></h3>
+    <div class="grid noprint" id="inputs"></div>
+    <div class="row noprint" style="margin-top:10px;justify-content:space-between">
+      <span class="small muted">환율을 넣으면 원화 합계가 함께 나옵니다. 수량 칸은 직접 고칠 수 있습니다.</span>
+      <button class="b" onclick="window.print()">견적서 인쇄 / PDF 저장</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="kpis" id="kpis"></div>
+    <div style="overflow-x:auto"><table id="calc"></table></div>
+    <div id="atcost" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card"><div class="sec" style="margin-top:0">REMARK</div><div class="remark" id="remark"></div></div>
+
+  <details class="card noprint" open><summary style="cursor:pointer;font-weight:600">요율표 전체 보기</summary><div id="ratebook"></div></details>
+</div></main>
+<footer><div class="wrap" id="foot"></div></footer>
+
+<script>
+const DATA = {"setting": {"addr1": "", "addr2": "", "company": "샘플로지스(주)", "dept": "영업팀", "name": "담당자", "title": "", "tel": "", "hp": "", "email": "", "to": "A사 물류팀 담당자님", "greet": ["1. 귀사의 무궁한 발전을 기원합니다.", "2. 최적의 물류 솔루션을 제공하고자 아래와 같이 운임 견적을 안내드립니다. 귀사의 성공적인 물류 운용에 기여할 수 있는 기회가 되기를 바랍니다.", "3. 견적 관련 문의 사항 있으시면 언제든 연락 부탁드립니다."]}, "sheets": [{"sheet": "FCL,LCL 해운수출", "mode": "해상", "date": "2026-12-31", "valid": "2027-01-31", "subject": "해상운임 견적 안내 (FCL 수출)", "blocks": [{"heading": "1-1. OCEAN FREIGHT (FCL)", "kind": "freight", "columns": ["POL", "POD", "CARRIER", "CUR", "20GP", "40HC", "UNIT", "REMARK"], "rows": [{"POL": "INC", "POD": "SHA", "CARRIER": null, "CUR": "USD", "20GP": 23, "40HC": 28, "UNIT": "CNTR", "REMARK": "도착지 LSS 별도"}, {"POL": "INC", "POD": "NGB", "CARRIER": null, "CUR": "USD", "20GP": 25, "40HC": 27, "UNIT": "CNTR", "REMARK": "도착지 LSS 별도"}, {"POL": "INC", "POD": "SWA", "CARRIER": null, "CUR": "USD", "20GP": 21, "40HC": 29, "UNIT": "CNTR", "REMARK": "도착지 LSS 별도"}, {"POL": "INC", "POD": "HKG", "CARRIER": null, "CUR": "USD", "20GP": 190, "40HC": 240, "UNIT": "CNTR", "REMARK": "도착지 LSS 별도"}, {"POL": "INC", "POD": "KEL", "CARRIER": null, "CUR": "USD", "20GP": 890, "40HC": 1300, "UNIT": "CNTR", "REMARK": "도착지 LSS 별도"}, {"POL": "INC", "POD": "TYO", "CARRIER": null, "CUR": "USD", "20GP": 180, "40HC": 310, "UNIT": "CNTR", "REMARK": "도착지 LSS 별도"}, {"POL": "INC", "POD": "SIN", "CARRIER": null, "CUR": "USD", "20GP": 1200, "40HC": 2200, "UNIT": "CNTR", "REMARK": "도착지 LSS 별도"}, {"POL": "PUS", "POD": "LGB", "CARRIER": null, "CUR": "USD", "20GP": 6600, "40HC": 9700, "UNIT": "CNTR", "REMARK": null}]}, {"heading": "1-2. ORIGIN LOCAL CHARGES (FCL)", "kind": "local", "columns": ["DESCRIPTION", "CURR", "20GP", "40HC", "UNIT", "REMARK"], "rows": [{"DESCRIPTION": "SEAL CHARGE", "CURR": "KRW", "20GP": 9500, "40HC": 10200, "UNIT": "CNTR", "REMARK": null}, {"DESCRIPTION": "TERMINAL HANDLING CHARGE", "CURR": "KRW", "20GP": 169000, "40HC": 221100, "UNIT": "CNTR", "REMARK": null}, {"DESCRIPTION": "WHARFAGE", "CURR": "KRW", "20GP": 5200, "40HC": 8600, "UNIT": "CNTR", "REMARK": null}, {"DESCRIPTION": "DOCUMENT FEE", "CURR": "KRW", "20GP": 36400, "40HC": 35200, "UNIT": "B/L", "REMARK": null}, {"DESCRIPTION": "AMS FEE", "CURR": "USD", "20GP": 58, "40HC": 38, "UNIT": "B/L", "REMARK": "LGB향"}]}, {"heading": "2-1. OCEAN FREIGHT (LCL)", "kind": "freight", "columns": ["POL", "POD", "CARRIER", "CUR", "LCL", "UNIT", "REMARK"], "rows": [{"POL": "INC", "POD": "SHA", "CARRIER": null, "CUR": "USD", "LCL": 1.0, "UNIT": "R/T", "REMARK": "주 2항차"}, {"POL": "INC", "POD": "NGB", "CARRIER": null, "CUR": "USD", "LCL": 9, "UNIT": "R/T", "REMARK": "주 1항차"}, {"POL": "INC", "POD": "SWA", "CARRIER": null, "CUR": "USD", "LCL": 11, "UNIT": "R/T", "REMARK": "주 1항차"}, {"POL": "INC", "POD": "HKG", "CARRIER": null, "CUR": "USD", "LCL": 5.0, "UNIT": "R/T", "REMARK": "주 1항차"}, {"POL": "INC", "POD": "KEL", "CARRIER": null, "CUR": "USD", "LCL": 25, "UNIT": "R/T", "REMARK": "주 2항차"}, {"POL": "INC", "POD": "TYO", "CARRIER": null, "CUR": "USD", "LCL": 5.7, "UNIT": "R/T", "REMARK": "주 3항차"}, {"POL": "INC", "POD": "SIN", "CARRIER": null, "CUR": "USD", "LCL": 3.9, "UNIT": "R/T", "REMARK": "주 1항차"}, {"POL": "PUS", "POD": "LGB", "CARRIER": null, "CUR": "USD", "LCL": 170, "UNIT": "R/T", "REMARK": "주 1항차"}]}, {"heading": "2-2. ORIGIN LOCAL CHARGES (LCL)", "kind": "local", "columns": ["DESCRIPTION", "CURR", "LCL", "UNIT", "REMARK"], "rows": [{"DESCRIPTION": "CFS Charge", "CURR": "KRW", "LCL": 9300, "UNIT": "R/T", "REMARK": null}, {"DESCRIPTION": "TERMINAL HANDLING CHARGE", "CURR": "KRW", "LCL": 8100, "UNIT": "R/T", "REMARK": null}, {"DESCRIPTION": "WHARFAGE", "CURR": "KRW", "LCL": 220, "UNIT": "R/T", "REMARK": null}, {"DESCRIPTION": "SHUTTLE CHARGE(CFS-CY)", "CURR": "KRW", "LCL": 9200, "UNIT": "R/T", "REMARK": null}, {"DESCRIPTION": "DOCUMENT FEE", "CURR": "KRW", "LCL": 59400, "UNIT": "B/L", "REMARK": null}, {"DESCRIPTION": "AMS FEE", "CURR": "USD", "LCL": 64, "UNIT": "B/L", "REMARK": "LGB향"}]}], "remark": "1. 운임은 선적일(On Board) 기준이며, 선사 사정에 따라 변동될 수 있습니다.\n2. SHA/NGB향 운임 동일합니다."}, {"sheet": "FCL 해운수입", "mode": "해상", "date": "2026-12-31", "valid": "2027-01-31", "subject": "해상운임 견적 안내 (FCL 수입)", "blocks": [{"heading": "1) OCEAN FREIGHT", "kind": "freight", "columns": ["POL", "POD", "CARRIER", "CUR", "20GP", "40HC", "UNIT", "REMARK"], "rows": [{"POL": "SHEKOU", "POD": "INCHEON", "CARRIER": null, "CUR": "USD", "20GP": 340, "40HC": 470, "UNIT": "CNTR", "REMARK": "도착지 SURCHARGE ALL IN / 선적지 LSS 별도 ($150/$300)"}, {"POL": "SHANTOU", "POD": "INCHEON", "CARRIER": null, "CUR": "USD", "20GP": 290, "40HC": 620, "UNIT": "CNTR", "REMARK": "도착지 SURCHARGE ALL IN / 선적지 LSS 별도 ($150/$300)"}, {"POL": "YANTAI", "POD": "INCHEON", "CARRIER": null, "CUR": "USD", "20GP": 660, "40HC": 1100, "UNIT": "CNTR", "REMARK": "도착지 BAF,CAF,CRC 별도 / 선적지 LSS 별도 ($150/$300)"}, {"POL": "WEIHAI", "POD": "INCHEON", "CARRIER": null, "CUR": "USD", "20GP": 770, "40HC": 1700, "UNIT": "CNTR", "REMARK": "도착지 BAF,CAF,CRC 별도 / 선적지 LSS 별도 ($150/$300)"}, {"POL": "SHANGHAI", "POD": "INCHEON", "CARRIER": null, "CUR": "USD", "20GP": 580, "40HC": 800, "UNIT": "CNTR", "REMARK": "도착지 BAF,CAF,CRC 별도 / 선적지 LSS 별도 ($150/$300)"}, {"POL": "SHANGHAI", "POD": "PYEONGTAEK", "CARRIER": null, "CUR": "USD", "20GP": 380, "40HC": 750, "UNIT": "CNTR", "REMARK": "도착지 BAF,CAF,CRC 별도 / 선적지 LSS 별도 ($150/$300)"}]}, {"heading": "2) DESTINATION LOCAL CHARGES", "kind": "local", "columns": ["DESCRIPTION", "CURR", "20GP", "40HC", "UNIT", "REMARK"], "rows": [{"DESCRIPTION": "BUNKER ADJUSTMENT FACTOR", "CURR": "USD", "20GP": 140, "40HC": 340, "UNIT": "CNTR", "REMARK": "SHA/YNT/WEI발"}, {"DESCRIPTION": "CURRENCY ADJUSTMENT FACTOR", "CURR": "USD", "20GP": 33, "40HC": 76, "UNIT": "CNTR", "REMARK": "SHA/YNT/WEI발"}, {"DESCRIPTION": "COST RECOVERY CHARGE", "CURR": "USD", "20GP": 37, "40HC": 74, "UNIT": "CNTR", "REMARK": "SHA/YNT/WEI발"}, {"DESCRIPTION": "TERMINAL HANDLING CHARGE", "CURR": "KRW", "20GP": 167700, "40HC": 270800, "UNIT": "CNTR", "REMARK": null}, {"DESCRIPTION": "WHARFAGE", "CURR": "KRW", "20GP": 4700, "40HC": 7900, "UNIT": "CNTR", "REMARK": null}, {"DESCRIPTION": "CONTAINER CLEANING CHARGE", "CURR": "KRW", "20GP": 45400, "40HC": 50200, "UNIT": "CNTR", "REMARK": null}, {"DESCRIPTION": "DOCUMENT FEE", "CURR": "KRW", "20GP": 33600, "40HC": 43600, "UNIT": "B/L", "REMARK": null}, {"DESCRIPTION": "DELIVERY ORDER CHARGE", "CURR": "USD", "20GP": 38, "40HC": 58, "UNIT": "B/L", "REMARK": null}, {"DESCRIPTION": "INSURANCE FEE", "CURR": "KRW", "20GP": "At Cost", "40HC": "At Cost", "UNIT": "B/L", "REMARK": null}, {"DESCRIPTION": "TRUCKING CHARGE", "CURR": "KRW", "20GP": "At Cost", "40HC": "At Cost", "UNIT": "CNTR", "REMARK": "26년 4분기 안전운임 요율 적용"}]}], "remark": "1. 운임은 선적일(On Board) 기준이며, 선사 사정에 따라 변동될 수 있습니다.\n2. 도착지 BAF·CAF·CRC는 SHA/YNT/WEI 선적 건에 한해 적용됩니다 (SHK/SWA ALL IN)."}, {"sheet": "LCL 해운수출(중국)", "mode": "해상", "date": "2026-12-31", "valid": "2027-01-31", "subject": "해상운임 견적 안내 (LCL 수출)", "blocks": [{"heading": "1) OCEAN FREIGHT  (3 PLT, 5.77 CBM 예상)", "kind": "freight", "columns": ["POL", "POD", "CARRIER", "CUR", "O/F", "MIN", "UNIT", "REMARK"], "rows": [{"POL": "INCHEON", "POD": "NINGBO", "CARRIER": null, "CUR": "USD", "O/F": 12, "MIN": "-", "UNIT": "R/T", "REMARK": null}]}, {"heading": "2) ORIGIN LOCAL CHARGES", "kind": "local", "columns": ["DESCRIPTION", "CURR", "AMOUNT", "UNIT", "REMARK"], "rows": [{"DESCRIPTION": "SHUTTLE CHARGE (CFS-CY)", "CURR": "KRW", "AMOUNT": 6600, "UNIT": "R/T", "REMARK": null}, {"DESCRIPTION": "DOCUMENT FEE", "CURR": "KRW", "AMOUNT": 44000, "UNIT": "B/L", "REMARK": null}]}, {"heading": "3) DESTINATION LOCAL CHARGES", "kind": "local", "columns": ["DESCRIPTION", "CURR", "AMOUNT", "UNIT", "REMARK"], "rows": [{"DESCRIPTION": "BUNKER ADJUSTMENT FACTOR", "CURR": "USD", "AMOUNT": 9, "UNIT": "R/T", "REMARK": "MIN. 3 CBM"}, {"DESCRIPTION": "TERMINAL HANDLING CHARGE", "CURR": "USD", "AMOUNT": 15, "UNIT": "R/T", "REMARK": "MIN. 3 CBM"}, {"DESCRIPTION": "LOW SULFUR SURCHARGE", "CURR": "USD", "AMOUNT": 14, "UNIT": "R/T", "REMARK": "MIN. 3 CBM"}, {"DESCRIPTION": "CFS CHARGE", "CURR": "USD", "AMOUNT": 47, "UNIT": "R/T", "REMARK": "MIN. 3 CBM"}, {"DESCRIPTION": "NGB WAREHOUSE CHARGE", "CURR": "USD", "AMOUNT": 44, "UNIT": "R/T", "REMARK": "MIN. 3 CBM"}, {"DESCRIPTION": "DELIVERY ORDER CHARGE", "CURR": "USD", "AMOUNT": 120, "UNIT": "B/L", "REMARK": null}, {"DESCRIPTION": "TRUCKING CHARGE", "CURR": "USD", "AMOUNT": 140, "UNIT": "TRUCK", "REMARK": null}, {"DESCRIPTION": "TALLY FEE", "CURR": "USD", "AMOUNT": 37, "UNIT": "SHPT", "REMARK": null}, {"DESCRIPTION": "OTHER COST", "CURR": "USD", "AMOUNT": "AT COST", "UNIT": null, "REMARK": "발생 시 실비"}]}], "remark": "1. R/T = MAX(CBM, 중량 ton) 기준입니다.\n2. 운임은 선적일(On Board) 기준이며, 선사 사정에 따라 변동될 수 있습니다."}, {"sheet": "LCL 해운수출(미국)", "mode": "해상", "date": "2026-12-31", "valid": "2027-01-31", "subject": "해상운임 견적 안내 (LCL 수출)", "blocks": [{"heading": "1) OCEAN FREIGHT  (3 PLT, 5.77 CBM 예상)", "kind": "freight", "columns": ["POL", "POD", "CARRIER", "CUR", "O/F", "MIN", "UNIT", "REMARK"], "rows": [{"POL": "PUSAN", "POD": "LONG BEACH", "CARRIER": null, "CUR": "USD", "O/F": 220, "MIN": "-", "UNIT": "R/T", "REMARK": null}]}, {"heading": "2) ORIGIN LOCAL CHARGES(CO LOADER)", "kind": "local", "columns": ["DESCRIPTION", "CURR", "AMOUNT", "UNIT", "REMARK"], "rows": [{"DESCRIPTION": "CFS CHARGE", "CURR": "KRW", "AMOUNT": 9500, "UNIT": "R/T", "REMARK": null}, {"DESCRIPTION": "TERMINAL HANDLING CHARGE", "CURR": "KRW", "AMOUNT": 5400, "UNIT": "R/T", "REMARK": null}, {"DESCRIPTION": "DOCUMENT FEE", "CURR": "KRW", "AMOUNT": 62000, "UNIT": "B/L", "REMARK": null}, {"DESCRIPTION": "DRAYAGE(SHUTTLE)", "CURR": "KRW", "AMOUNT": 8600, "UNIT": "B/L", "REMARK": null}]}, {"heading": "3) DESTINATION LOCAL CHARGES(CO LOADER)", "kind": "local", "columns": ["DESCRIPTION", "CURR", "AMOUNT", "UNIT", "REMARK"], "rows": [{"DESCRIPTION": "ISF FEE", "CURR": "USD", "AMOUNT": 64, "UNIT": "R/T", "REMARK": null}, {"DESCRIPTION": "TRUCKING RATE", "CURR": "USD", "AMOUNT": 410, "UNIT": "R/T", "REMARK": null}, {"DESCRIPTION": "CFS CHARGE", "CURR": "USD", "AMOUNT": "AT COST", "UNIT": "R/T", "REMARK": null}, {"DESCRIPTION": "DESTINATION CHARGE / CO-LOADER CHARGE", "CURR": "USD", "AMOUNT": 47, "UNIT": "R/T", "REMARK": null}, {"DESCRIPTION": "PGA ENTRY FEE (FDA, LACEY ACT, EPA...)", "CURR": "USD", "AMOUNT": 109, "UNIT": "B/L", "REMARK": null}, {"DESCRIPTION": "ADDITIONAL CLASSIFICATION", "CURR": "USD", "AMOUNT": 5.9, "UNIT": "B/L", "REMARK": "IF APPLICABLE"}, {"DESCRIPTION": "ENTRY", "CURR": "USD", "AMOUNT": 80, "UNIT": "TRUCK", "REMARK": null}, {"DESCRIPTION": "HANDLING CHARGE", "CURR": "USD", "AMOUNT": 90, "UNIT": "SHPT", "REMARK": null}, {"DESCRIPTION": "OTHER COST", "CURR": "USD", "AMOUNT": "AT COST", "UNIT": null, "REMARK": "발생 시 실비"}]}], "remark": "1. R/T = MAX(CBM, 중량 ton) 기준입니다.\n2. 운임은 선적일(On Board) 기준이며, 선사 사정에 따라 변동될 수 있습니다."}, {"sheet": "AIR 항공수출", "mode": "항공", "date": "2026-12-31", "valid": "2027-01-31", "subject": "항공운임 견적 안내 (ICN → PVG)", "blocks": [{"heading": "1) AIR FREIGHT", "kind": "freight", "columns": ["ORIGIN", "DEST", "AIRLINE", "CUR", "+1,000KG", "FSC", "SCC", "REMARK"], "rows": [{"ORIGIN": "ICN", "DEST": "PVG", "AIRLINE": null, "CUR": "KRW", "+1,000KG": 530, "FSC": "At Cost", "SCC": "-", "REMARK": "DIRECT"}, {"ORIGIN": "ICN", "DEST": "HKG", "AIRLINE": null, "CUR": "KRW", "+1,000KG": 190, "FSC": "At Cost", "SCC": "-", "REMARK": "DIRECT"}, {"ORIGIN": "ICN", "DEST": "SZX", "AIRLINE": null, "CUR": "KRW", "+1,000KG": 1100, "FSC": "At Cost", "SCC": "-", "REMARK": "DIRECT"}, {"ORIGIN": "ICN", "DEST": "TPE", "AIRLINE": null, "CUR": "KRW", "+1,000KG": 2500, "FSC": "At Cost", "SCC": "-", "REMARK": "DIRECT"}, {"ORIGIN": "ICN", "DEST": "TYO", "AIRLINE": null, "CUR": "KRW", "+1,000KG": 610, "FSC": "At Cost", "SCC": "-", "REMARK": "DIRECT"}, {"ORIGIN": "ICN", "DEST": "SIN", "AIRLINE": null, "CUR": "KRW", "+1,000KG": 3000, "FSC": "At Cost", "SCC": "-", "REMARK": "DIRECT"}, {"ORIGIN": "ICN", "DEST": "LAX", "AIRLINE": null, "CUR": "KRW", "+1,000KG": 9600, "FSC": "At Cost", "SCC": 130, "REMARK": "DIRECT"}, {"ORIGIN": "PVG", "DEST": "LAX", "AIRLINE": null, "CUR": "USD", "+1,000KG": 5.9, "FSC": "-", "SCC": "-", "REMARK": "DIRECT"}]}, {"heading": "2-1) ORIGIN LOCAL CHARGES (ICN)", "kind": "local", "columns": ["DESCRIPTION", "CURR", "AMOUNT", "UNIT", "REMARK"], "rows": [{"DESCRIPTION": "HANDLING CHARGE", "CURR": "KRW", "AMOUNT": 27300, "UNIT": "SHPT", "REMARK": null}, {"DESCRIPTION": "PSC (PICK-UP)", "CURR": "KRW", "AMOUNT": "AT COST", "UNIT": null, "REMARK": "픽업 주소지 확인 필요 (당사 이용 시)"}, {"DESCRIPTION": "CUSTOMS CLEARANCE FEE", "CURR": "KRW", "AMOUNT": "-", "UNIT": "SHPT", "REMARK": "INVOICE VALUE × 0.2% (MIN. 30,000원), 당사 이용 시"}]}, {"heading": "2-2) ORIGIN LOCAL CHARGES (PVG)", "kind": "local", "columns": ["DESCRIPTION", "CURR", "AMOUNT", "UNIT", "REMARK"], "rows": [{"DESCRIPTION": "DOC FEE", "CURR": "USD", "AMOUNT": 59, "UNIT": "B/L", "REMARK": null}, {"DESCRIPTION": "HANDLING CHARGE", "CURR": "USD", "AMOUNT": 56, "UNIT": "B/L", "REMARK": null}, {"DESCRIPTION": "PSC (PICK-UP)", "CURR": "USD", "AMOUNT": 570, "UNIT": "SHPT", "REMARK": null}, {"DESCRIPTION": "CUSTOMS CLEARANCE FEE", "CURR": "USD", "AMOUNT": 28, "UNIT": "B/L", "REMARK": null}]}], "remark": "1. 미국향 A/FC는 실제 선적 시 재확인이 필요합니다.(매주 운임 동향 안내 중)\n2. 유류할증료(FSC)는 At Cost 정산 됩니다.\n3. 청구중량은 실중량과 용적중량(cm³ ÷ 6,000) 중 큰 값을 적용합니다."}, {"sheet": "AIR 항공수입", "mode": "항공", "date": "2026-12-31", "valid": "2027-01-31", "subject": "항공운임 견적 안내 (중국발 항공수입)", "blocks": [{"heading": "1) AIR FREIGHT", "kind": "freight", "columns": ["ORIGIN", "DEST", "AIRLINE", "CUR", "+1,000KG", "FSC", "SCC", "REMARK"], "rows": [{"ORIGIN": "PVG", "DEST": "ICN", "AIRLINE": null, "CUR": "USD", "+1,000KG": 3.1, "FSC": "At Cost", "SCC": "-", "REMARK": "DIRECT"}, {"ORIGIN": "SZX", "DEST": "ICN", "AIRLINE": null, "CUR": "USD", "+1,000KG": 2.7, "FSC": "At Cost", "SCC": "-", "REMARK": "DIRECT"}, {"ORIGIN": "CAN", "DEST": "ICN", "AIRLINE": null, "CUR": "USD", "+1,000KG": 3.1, "FSC": "At Cost", "SCC": "-", "REMARK": "DIRECT"}]}, {"heading": "2-1) ORIGIN LOCAL CHARGES (ICN)", "kind": "local", "columns": ["DESCRIPTION", "CURR", "AMOUNT", "UNIT", "REMARK"], "rows": [{"DESCRIPTION": "HANDLING CHARGE", "CURR": "KRW", "AMOUNT": 12000, "UNIT": "B/L", "REMARK": null}, {"DESCRIPTION": "CCF (CHARGE COLLECT FEE)", "CURR": "USD", "AMOUNT": 11, "UNIT": "B/L", "REMARK": null}, {"DESCRIPTION": "PSC (PICK-UP)", "CURR": "KRW", "AMOUNT": "AT COST", "UNIT": null, "REMARK": "픽업 주소지 확인 필요 (당사 이용 시)"}, {"DESCRIPTION": "STORAGE", "CURR": null, "AMOUNT": "AT COST", "UNIT": null, "REMARK": null}, {"DESCRIPTION": "CUSTOMS CLEARANCE FEE, INSURANCE FEE", "CURR": "KRW", "AMOUNT": "AT COST", "UNIT": "SHPT", "REMARK": "INVOICE VALUE × 0.2% (MIN. 30,000원), 당사 이용 시"}]}], "remark": "1. 미국향 A/FC는 실제 선적 시 재확인이 필요합니다.(매주 운임 동향 안내 중)\n2. 유류할증료(FSC)는 At Cost 정산 됩니다.\n3. 청구중량은 실중량과 용적중량(cm³ ÷ 6,000) 중 큰 값을 적용합니다."}, {"sheet": "AIR DDP 미국", "mode": "항공", "date": "2026-12-31", "valid": "2027-01-31", "subject": "항공운임 견적 안내 (ICN → LAX, DDP)", "blocks": [{"heading": "1) AIR FREIGHT  (3 PLT, C.W 923 kg 예상)  — KG당", "kind": "freight", "columns": ["ORIGIN", "DEST", "AIRLINE", "CUR", "+500KG", "FSC", "SCC", "REMARK"], "rows": [{"ORIGIN": "ICN", "DEST": "LAX", "AIRLINE": null, "CUR": "KRW", "+500KG": 7300, "FSC": 1700, "SCC": 140, "REMARK": "DIRECT"}]}, {"heading": "2) ORIGIN LOCAL CHARGES", "kind": "local", "columns": ["DESCRIPTION", "CURR", "AMOUNT", "UNIT", "REMARK"], "rows": [{"DESCRIPTION": "HANDLING CHARGE", "CURR": "KRW", "AMOUNT": 35200, "UNIT": "SHPT", "REMARK": null}, {"DESCRIPTION": "PSC (PICK-UP)", "CURR": "KRW", "AMOUNT": "AT COST", "UNIT": null, "REMARK": "픽업 주소지 확인 필요 (당사 이용 시)"}]}, {"heading": "3) DESTINATION LOCAL CHARGES (U.S.A)", "kind": "local", "columns": ["DESCRIPTION", "CURR", "AMOUNT", "UNIT", "REMARK"], "rows": [{"DESCRIPTION": "HANDLING CHARGE", "CURR": "USD", "AMOUNT": 110, "UNIT": "SHPT", "REMARK": null}, {"DESCRIPTION": "CUSTOMS CLEARANCE", "CURR": "USD", "AMOUNT": 150, "UNIT": "SHPT", "REMARK": null}, {"DESCRIPTION": "DUTY", "CURR": "USD", "AMOUNT": "AT COST", "UNIT": null, "REMARK": "HS CODE 확인 요망"}, {"DESCRIPTION": "MERCHANDISE PROCESSING FEE", "CURR": "USD", "AMOUNT": "AT COST", "UNIT": null, "REMARK": "INVOICE × 0.3464% (MIN $33.58 / MAX $651.50), FTA C/O 시 FREE"}, {"DESCRIPTION": "FDA NOTICE FEE", "CURR": "USD", "AMOUNT": 49, "UNIT": "SHPT", "REMARK": "UP TO 3 LINES FREE, AFTER $5/LINE"}, {"DESCRIPTION": "FDA LINE CHARGE", "CURR": "USD", "AMOUNT": 3.9, "UNIT": "LINE", "REMARK": null}, {"DESCRIPTION": "AIRLINE TERMINAL FEE", "CURR": "USD", "AMOUNT": "AT COST", "UNIT": null, "REMARK": "항공사별 상이 ($140 ~ $280)"}, {"DESCRIPTION": "COURIER CHARGE", "CURR": "USD", "AMOUNT": 45, "UNIT": "SHPT", "REMARK": "AIRLINE TERMINAL FEE 송달용"}, {"DESCRIPTION": "TRUCKING CHARGE (LAX → 파트너 창고)", "CURR": "USD", "AMOUNT": 260, "UNIT": "SHPT", "REMARK": null}, {"DESCRIPTION": "WAREHOUSE INBOUND PROCESSING", "CURR": "USD", "AMOUNT": 8, "UNIT": "PLT", "REMARK": null}, {"DESCRIPTION": "WAREHOUSE OUTBOUND PROCESSING", "CURR": "USD", "AMOUNT": 11, "UNIT": "PLT", "REMARK": null}, {"DESCRIPTION": "WAREHOUSE STORAGE CHARGE", "CURR": "USD", "AMOUNT": 8.1, "UNIT": "PLT", "REMARK": "PER PLT / DAY"}, {"DESCRIPTION": "ORDER PROCESSING FEE", "CURR": "USD", "AMOUNT": 9, "UNIT": "ORDER", "REMARK": null}, {"DESCRIPTION": "LABELING FEE", "CURR": "USD", "AMOUNT": 0.13, "UNIT": "LABEL", "REMARK": null}, {"DESCRIPTION": "RE-PALLETIZING CHARGE", "CURR": "USD", "AMOUNT": 34, "UNIT": "PLT", "REMARK": null}, {"DESCRIPTION": "UPS SHIPPING COST", "CURR": "USD", "AMOUNT": "AT COST", "UNIT": null, "REMARK": "실비 적용"}, {"DESCRIPTION": "WAITING FEE", "CURR": "USD", "AMOUNT": 120, "UNIT": "HOUR", "REMARK": null}, {"DESCRIPTION": "OTHER CHARGE", "CURR": "USD", "AMOUNT": "AT COST", "UNIT": null, "REMARK": "발생 시 실비 적용"}]}], "remark": "1. A/F, FSC는 실제 선적 시 재확인이 필요합니다.\n2. DUTY, MPF 등 AT COST 항목은 실제 발생 금액으로 청구됩니다."}]};
+const ST = DATA.setting;
+const ALIAS = { SHA:"SHANGHAI", YNT:"YANTAI", WEI:"WEIHAI", SHK:"SHEKOU", SWA:"SHANTOU", NGB:"NINGBO", LGB:"LONG BEACH", HKG:"HONG KONG", TYO:"TOKYO", SIN:"SINGAPORE", KEL:"KEELUNG", PUS:"PUSAN", INC:"INCHEON" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const isNum = v => typeof v === "number" && isFinite(v);
+const f = (n, d) => isNum(n) ? n.toLocaleString("en-US", { minimumFractionDigits: d ?? (Number.isInteger(n) ? 0 : 2), maximumFractionDigits: d ?? 2 }) : (n ?? "");
+
+// 시트를 "서비스"(운임 블록 + 뒤따르는 부대비용 블록)로 나눔
+const SERVICES = [];
+DATA.sheets.forEach(sh => {
+  let cur = null;
+  sh.blocks.forEach(b => {
+    if (b.kind === "freight") { cur = { sheet: sh, freight: b, locals: [] }; SERVICES.push(cur); }
+    else if (cur) cur.locals.push(b);
+  });
+});
+SERVICES.forEach(s => {
+  const c = s.freight.columns;
+  s.type = c.includes("20GP") ? "FCL" : c.some(x => /KG/.test(x)) ? "AIR" : "LCL";
+  const dir = /수입/.test(s.sheet.sheet) ? "수입" : "수출";
+  const extra = (s.sheet.sheet.match(/\((.+)\)/) || [])[1];
+  s.name = s.type === "AIR" ? (/DDP/.test(s.sheet.sheet) ? "AIR DDP 미국" : `AIR ${dir}`) : `${s.type} ${dir}${extra ? " (" + extra + ")" : ""}`;
+  const h = s.freight.heading;
+  s.def = { cbm: +((h.match(/([\d.]+)\s*CBM/i) || [])[1] || 0), plt: +((h.match(/(\d+)\s*PLT/i) || [])[1] || 0), cw: +((h.match(/C\.?W\s*([\d,.]+)/i) || [])[1] || "0").replace(/,/g, "") };
+  s.subject = (s.sheet.subject || "").replace(/\((FCL|LCL)/, `(${s.type === "AIR" ? "$1" : s.type}`);
+  s.posKey = c.includes("POL") ? ["POL", "POD"] : ["ORIGIN", "DEST"];
+  s.rateCol = c.find(x => ["20GP", "LCL", "O/F"].includes(x) || /KG/.test(x));
+});
+
+let cur = 0;
+const state = {};
+function norm(s) { return String(s || "").toUpperCase().trim(); }
+function matchPort(code, name) { const n = norm(name); return n === code || n === ALIAS[code] || n.startsWith(code) || (ALIAS[code] && n.startsWith(ALIAS[code])); }
+
+// 비고의 "LGB향", "SHA/YNT/WEI발", 블록 제목의 "(PVG)" 같은 조건을 구간에 맞춰 판단
+function condition(remark, heading, lane, s) {
+  const [polK, podK] = s.posKey;
+  const bp = (heading.match(/\(([A-Z]{3})\)/) || [])[1];
+  const blockPort = bp && !["FCL", "LCL"].includes(bp) ? bp : null;
+  if (blockPort) {
+    const imp = /수입/.test(s.sheet.sheet);
+    const ok = /DESTINATION/.test(heading) ? matchPort(blockPort, lane[podK]) : (matchPort(blockPort, lane[polK]) || (imp && matchPort(blockPort, lane[podK])));
+    if (!ok) return { on: false, why: `${blockPort} 구간만 적용`, hide: true };
+  }
+  const r = String(remark || "");
+  let m = r.match(/([A-Z]{3}(?:\/[A-Z]{3})*)\s*향/);
+  if (m) { const ok = m[1].split("/").some(c => matchPort(c, lane[podK])); return { on: ok, why: ok ? "" : `${m[1]}향만 적용` }; }
+  m = r.match(/([A-Z]{3}(?:\/[A-Z]{3})*)\s*발/);
+  if (m) { const ok = m[1].split("/").some(c => matchPort(c, lane[polK])); return { on: ok, why: ok ? "" : `${m[1]}발만 적용` }; }
+  if (/당사 이용 시/.test(r)) return { on: true, why: "", optional: true };
+  return { on: true, why: "" };
+}
+
+function renderTabs() {
+  $("tabs").innerHTML = SERVICES.map((s, i) => `<button class="${i === cur ? "on" : ""}" onclick="select(${i})">${esc(s.name)}</button>`).join("");
+}
+function select(i) { cur = i; renderTabs(); renderInputs(); calc(); renderRatebook(); }
+
+function renderInputs() {
+  const s = SERVICES[cur], [pk, dk] = s.posKey, st = state[cur] || (state[cur] = { lane: 0, q20: 1, q40: 0, cbm: s.def.cbm || 1, kg: 0, gw: s.def.cw || 100, vcbm: 0, plt: s.def.plt || 0, days: 0, inv: 0, fx: {}, qty: {}, off: {} });
+  $("svcTitle").textContent = `${s.name} · ${s.subject}`;
+  const lanes = s.freight.rows.map((r, i) => `<option value="${i}" ${i === st.lane ? "selected" : ""}>${esc(r[pk])} → ${esc(r[dk])}${r.CARRIER || r.AIRLINE ? " (" + esc(r.CARRIER || r.AIRLINE) + ")" : ""}</option>`).join("");
+  const curs = [...new Set(allRows(s).map(r => r.CUR || r.CURR).filter(c => c && c !== "KRW"))];
+  let h = `<div style="grid-column:span 2"><label>구간</label><select onchange="st().lane=+this.value;st().qty={};st().off={};calc()">${lanes}</select></div>`;
+  if (s.type === "FCL") h += inp("20GP 수량", "q20") + inp("40HC 수량", "q40");
+  if (s.type === "LCL") h += inp("총 CBM", "cbm", "0.01") + inp("총 중량 (kg)", "kg") + inp("팔레트 수", "plt");
+  if (s.type === "AIR") h += inp("총 중량 (kg)", "gw") + inp("총 CBM (용적중량 계산)", "vcbm", "0.01") + inp("팔레트 수", "plt") + (allRows(s).some(r => /PLT \/ DAY/.test(r.REMARK || "")) ? inp("보관 일수", "days") : "");
+  if (allRows(s).some(r => /INVOICE VALUE/.test(r.REMARK || ""))) h += inp("인보이스 금액 (원, 통관수수료 계산)", "inv");
+  h += curs.map(c => `<div><label>환율 ${c}→KRW</label><input type="number" step="0.01" placeholder="예: 1,450" value="${st.fx[c] || ""}" oninput="st().fx['${c}']=+this.value;calc()"></div>`).join("");
+  $("inputs").innerHTML = h;
+}
+function inp(lb, k, step) { return `<div><label>${lb}</label><input type="number" min="0" step="${step || 1}" value="${st()[k] || 0}" oninput="st()['${k}']=+this.value;st().qty={};calc()"></div>`; }
+const st = () => state[cur];
+const allRows = s => [s.freight, ...s.locals].flatMap(b => b.rows);
+
+function calc() {
+  const s = SERVICES[cur], S = st(), lane = s.freight.rows[S.lane], [pk, dk] = s.posKey;
+  const rt = Math.max(S.cbm || 0, (S.kg || 0) / 1000);
+  const cw = s.type === "AIR" ? Math.ceil(Math.max(S.gw || 0, (S.vcbm || 0) * 1e6 / 6000) * 2) / 2 : 0;
+  const lines = [], atcost = [];
+  const push = (sec, item, cur, rate, unit, qty, rem, key, cond) => {
+    const amt = isNum(rate) ? rate * qty : null;
+    if (!isNum(rate)) { atcost.push({ sec, item, cur, rate, rem }); return; }
+    lines.push({ sec, item, cur, rate, unit, qty, amt, rem, key, cond });
+  };
+  // 운임
+  if (s.type === "FCL") {
+    if (S.q20) push("운임", `OCEAN FREIGHT 20GP`, lane.CUR, lane["20GP"], "CNTR", S.q20, lane.REMARK, "f20");
+    if (S.q40) push("운임", `OCEAN FREIGHT 40HC`, lane.CUR, lane["40HC"], "CNTR", S.q40, lane.REMARK, "f40");
+  } else if (s.type === "LCL") {
+    const r = lane[s.rateCol]; const min = isNum(lane.MIN) ? lane.MIN : 0;
+    push("운임", "OCEAN FREIGHT (LCL)", lane.CUR, r, "R/T", Math.max(rt, 1), lane.REMARK, "flcl");
+  } else {
+    const brk = +(s.rateCol.match(/([\d,]+)\s*KG/) || [, "0"])[1].replace(/,/g, "");
+    push("운임", `AIR FREIGHT (${s.rateCol})`, lane.CUR, lane[s.rateCol], "KG", cw, (lane.REMARK || "") + (cw && cw < brk ? ` · 청구중량 ${brk.toLocaleString()}kg 미만은 별도 요율 확인` : ""), "fa");
+    if (isNum(lane.FSC)) push("운임", "FUEL SURCHARGE (FSC)", lane.CUR, lane.FSC, "KG", cw, "", "fsc"); else if (lane.FSC && lane.FSC !== "-") atcost.push({ sec: "운임", item: "FUEL SURCHARGE (FSC)", cur: lane.CUR, rate: lane.FSC, rem: "실제 선적 시 정산" });
+    if (isNum(lane.SCC)) push("운임", "SECURITY CHARGE (SCC)", lane.CUR, lane.SCC, "KG", cw, "", "scc");
+  }
+  // 부대비용
+  s.locals.forEach((b, bi) => {
+    const bport = (b.heading.match(/\(([A-Z]{3})\)/) || [])[1];
+    const sec = /DESTINATION/.test(b.heading) || (/수입/.test(s.sheet.sheet) && bport && matchPort(bport, lane[dk])) ? "도착지" : "출발지";
+    const tag = (b.heading.match(/\(([^)]+)\)/) || [])[1];
+    b.rows.forEach((r, ri) => {
+      const cond = condition(r.REMARK, b.heading, lane, s);
+      const unit = r.UNIT || "", curC = r.CURR || r.CUR || "", rem = r.REMARK || "";
+      const name = r.DESCRIPTION + (tag && !/U\.S\.A|CO LOADER/.test(tag) ? "" : "");
+      const base = (q) => { const key = `${bi}-${ri}${q || ""}`; return key; };
+      let qtyFor = u => u === "CNTR" ? null : u === "R/T" ? Math.max(rt, (rem.match(/MIN\.?\s*([\d.]+)\s*CBM/i) || [])[1] * 1 || 0) : u === "KG" ? cw : u === "PLT" ? (/DAY/.test(rem) ? S.plt * S.days : S.plt) : ["B/L", "SHPT", "TRUCK"].includes(u) ? 1 : 0;
+      if (!cond.on && cond.hide) return;
+      const custom = rem.match(/INVOICE VALUE\s*×\s*([\d.]+)%\s*\(MIN\.?\s*([\d,]+)원\)/);
+      if (custom && !isNum(r.AMOUNT ?? r["20GP"])) {
+        if (S.inv > 0) { const v = Math.max(S.inv * custom[1] / 100, +custom[2].replace(/,/g, "")); addLine(sec, name, "KRW", v, unit || "SHPT", 1, rem, base(), cond); }
+        else atcost.push({ sec, item: name, cur: "KRW", rate: "인보이스 금액 입력 시 계산", rem });
+        return;
+      }
+      if (s.type === "FCL") {
+        if (S.q20) addLine(sec, name + (unit === "CNTR" ? " (20GP)" : ""), curC, r["20GP"], unit, unit === "CNTR" ? S.q20 : qtyFor(unit), rem, base("a"), cond);
+        if (S.q40 && unit === "CNTR") addLine(sec, name + " (40HC)", curC, r["40HC"], unit, S.q40, rem, base("b"), cond);
+        if (!S.q20 && S.q40 && unit !== "CNTR") addLine(sec, name, curC, r["40HC"], unit, qtyFor(unit), rem, base("a"), cond);
+      } else addLine(sec, name, curC, r.AMOUNT ?? r.LCL, unit, qtyFor(unit), rem, base(), cond);
+    });
+  });
+  function addLine(sec, item, c, rate, unit, qty, rem, key, cond) {
+    if (!cond.on && cond.hide) return;
+    if (!cond.on) { if (isNum(rate)) lines.push({ sec, item, cur: c, rate, unit, qty: 0, amt: 0, rem: rem, key, cond, skip: true }); return; }
+    if (!isNum(rate)) { if (rate && rate !== "-") atcost.push({ sec, item, cur: c, rate, rem }); return; }
+    lines.push({ sec, item, cur: c, rate, unit, qty, amt: rate * qty, rem, key, cond });
+  }
+  // 사용자 수량 수정·제외 반영
+  lines.forEach(l => { if (l.key && S.qty[l.key] != null) { l.qty = S.qty[l.key]; } if (l.key && S.off[l.key]) l.skip = true; l.amt = l.skip ? 0 : l.rate * l.qty; });
+  render(s, lane, lines, atcost, { rt, cw });
+}
+
+function render(s, lane, lines, atcost, m) {
+  const S = st(), [pk, dk] = s.posKey;
+  const tot = {}; lines.filter(l => !l.skip).forEach(l => tot[l.cur] = (tot[l.cur] || 0) + l.amt);
+  let krw = tot.KRW || 0, conv = true;
+  Object.keys(tot).forEach(c => { if (c !== "KRW") { if (S.fx[c] > 0) krw += tot[c] * S.fx[c]; else conv = false; } });
+  const info = s.type === "FCL" ? `20GP ${S.q20} / 40HC ${S.q40}` : s.type === "LCL" ? `R/T ${f(Math.max(m.rt, 1), 2)} (CBM ${S.cbm}, ${S.kg}kg)` : `청구중량 ${f(m.cw, 1)}kg`;
+  $("kpis").innerHTML = `<div class="kpi"><span>구간</span><b>${esc(lane[pk])} → ${esc(lane[dk])}</b></div><div class="kpi"><span>화물</span><b>${info}</b></div>` +
+    `<div class="kpi"><span>예상 합계 ${conv ? "(원화 환산)" : "(통화별)"}</span><b>${conv ? f(Math.round(krw), 0) + " 원" : Object.entries(tot).map(([c, v]) => `${c} ${f(v)}`).join(" + ")}</b></div>`;
+  const secs = ["운임", "출발지", "도착지"];
+  let h = `<thead><tr><th>구분</th><th>항목</th><th>통화</th><th class="n">단가</th><th>단위</th><th class="n">수량</th><th class="n">금액</th><th>비고</th><th class="noprint">적용</th></tr></thead><tbody>`;
+  secs.forEach(sec => lines.filter(l => l.sec === sec).forEach(l => {
+    h += `<tr class="${l.skip ? "off" : ""}"><td>${sec}</td><td>${esc(l.item)}</td><td>${esc(l.cur)}</td><td class="n">${f(l.rate)}</td><td>${esc(l.unit)}</td>` +
+      `<td class="n"><input class="q" type="number" min="0" step="any" value="${+(+l.qty).toFixed(2)}" onchange="st().qty['${l.key}']=+this.value;calc()"></td><td class="n">${l.skip ? "-" : f(l.amt)}</td>` +
+      `<td class="small">${esc(l.rem)}${l.cond && l.cond.why ? ` <span class="pill w">${esc(l.cond.why)}</span>` : ""}</td>` +
+      `<td class="noprint"><input type="checkbox" ${l.skip ? "" : "checked"} ${l.cond && !l.cond.on ? "disabled" : ""} onchange="st().off['${l.key}']=!this.checked;calc()" style="width:auto"></td></tr>`;
+  }));
+  h += `</tbody><tfoot>` + Object.entries(tot).map(([c, v]) => `<tr><th colspan="6" class="n">소계 (${c})</th><th class="n">${f(v)}</th><th colspan="2"></th></tr>`).join("") +
+    (conv && Object.keys(tot).length > 1 ? `<tr><th colspan="6" class="n">원화 환산 합계</th><th class="n">${f(Math.round(krw), 0)}</th><th colspan="2" class="small muted">${Object.keys(S.fx).filter(c => S.fx[c]).map(c => `${c} ${S.fx[c]}`).join(", ")} 적용</th></tr>` : "") + `</tfoot>`;
+  $("calc").innerHTML = h;
+  $("atcost").innerHTML = atcost.length ? `<div class="sec">실비(At Cost) · 조건부 항목 — 합계에 포함되지 않음</div><table><tbody>` +
+    atcost.map(a => `<tr><td style="width:70px">${a.sec}</td><td>${esc(a.item)}</td><td>${esc(a.cur)}</td><td>${esc(a.rate)}</td><td class="small">${esc(a.rem)}</td></tr>`).join("") + `</tbody></table>` : "";
+  $("remark").textContent = s.sheet.remark || "";
+  $("qhead").innerHTML = `<div style="display:flex;justify-content:space-between;border-bottom:2px solid #1f3864;padding-bottom:6px;margin-bottom:8px"><b style="font-size:18px">${esc(ST.company)}</b><span class="small">${esc(ST.dept)} / ${esc(ST.name)}</span></div>
+    <div class="small">수신 : ${esc(ST.to)}<br>발신 : ${esc(ST.company)} / ${esc(ST.name)}<br>견적일자 : ${s.sheet.date} · 유효기간 : ~${s.sheet.valid}<br>제목 : ${esc(s.subject)}</div>
+    <p class="small">${ST.greet.map(g => esc(String(g).replace("{운송}", s.sheet.mode))).join("<br>")}</p>`;
+}
+
+function renderRatebook() {
+  const s = SERVICES[cur];
+  $("ratebook").innerHTML = [s.freight, ...s.locals].map(b => `<div class="sec">${esc(b.heading)}</div><div style="overflow-x:auto"><table><thead><tr>${b.columns.map(c => `<th class="${/GP|HC|LCL|O\/F|KG|AMOUNT|FSC|SCC|MIN/.test(c) ? "n" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
+    b.rows.map((r, i) => `<tr class="${b.kind === "freight" && i === st().lane ? "sel" : ""}">${b.columns.map(c => `<td class="${isNum(r[c]) ? "n" : ""}">${esc(isNum(r[c]) ? f(r[c]) : r[c])}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>`).join("");
+}
+
+$("h1").textContent = "고객사 전용 운임 요율·견적 페이지";
+$("who").textContent = `담당 ${ST.dept} ${ST.name} ${ST.title} · ${ST.hp} · ${ST.email}`;
+const s0 = DATA.sheets[0];
+$("meta").innerHTML = `<div>수신<b>${esc(ST.to)}</b></div><div>발신<b>${esc(ST.company)}</b></div><div>견적일자<b>${s0.date}</b></div><div>유효기간<b>~ ${s0.valid}</b></div>`;
+$("foot").innerHTML = `김우균 · 셀러노트 포워딩운영팀 리드 과제 · <a href="../">과제 소개로</a><br>실제 고객사 견적서의 구간·항목·조건 구조를 그대로 옮기고, 회사·고객 정보와 금액은 시연용으로 바꿨습니다.`;
+select(0);
+</script>
+</body>
+</html>
