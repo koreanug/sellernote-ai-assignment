@@ -127,6 +127,24 @@ SERVICES.forEach(s => {
   s.rateCol = c.find(x => ["20GP", "LCL", "O/F"].includes(x) || /KG/.test(x));
 });
 
+SERVICES.forEach(s => {
+  s.variant = /DDP/.test(s.sheet.sheet) ? "DDP · 미국 통관·창고·배송 포함" : (s.type === "LCL" && s.locals.some(b => /DESTINATION/.test(b.heading))) ? (/CO LOADER/.test(s.locals.map(b => b.heading).join()) ? "도착지 비용 포함 (CO-LOADER)" : "도착지 비용 포함") : "";
+  s.note = (s.freight.heading.match(/\(([^)]*예상)\)/) || [])[1] || "";
+});
+// 같은 운송(예: LCL 수출 일반·중국·미국, AIR 수출·DDP)을 한 탭으로 묶음
+const TABS = [];
+SERVICES.forEach((s, i) => {
+  const key = s.type + (/수입/.test(s.sheet.sheet) ? " 수입" : " 수출");
+  let t = TABS.find(x => x.name === key);
+  if (!t) TABS.push(t = { name: key, type: s.type, svcs: [] });
+  t.svcs.push(i);
+});
+const KO = { SHA:"상해", SHANGHAI:"상해", NGB:"닝보", NINGBO:"닝보", SWA:"산터우", SHANTOU:"산터우", HKG:"홍콩", KEL:"지룽", TYO:"도쿄", SIN:"싱가포르", LGB:"롱비치", "LONG BEACH":"롱비치", LAX:"LA", PVG:"상해 푸동", SZX:"선전", TPE:"타이베이", CAN:"광저우", SHEKOU:"서커우", YANTAI:"옌타이", WEIHAI:"웨이하이", PYEONGTAEK:"평택", INC:"인천", INCHEON:"인천", ICN:"인천", PUS:"부산", PUSAN:"부산" };
+function laneLabel(sv, r) { const [pk, dk] = sv.posKey, k = x => KO[norm(x)] ? ` (${KO[norm(x)]})` : ""; return `${r[pk]}${k(r[pk])} → ${r[dk]}${k(r[dk])}${r.CARRIER || r.AIRLINE ? " · " + (r.CARRIER || r.AIRLINE) : ""}${sv.variant ? " · " + sv.variant : ""}`; }
+function tabLanes(t) {
+  return t.svcs.flatMap(si => SERVICES[si].freight.rows.map((r, li) => ({ si, li, label: laneLabel(SERVICES[si], r), dest: norm(r[SERVICES[si].posKey[1]]) })))
+    .sort((a, b) => a.dest.localeCompare(b.dest) || (SERVICES[a.si].variant ? 1 : 0) - (SERVICES[b.si].variant ? 1 : 0));
+}
 let cur = 0;
 const state = {};
 function norm(s) { return String(s || "").toUpperCase().trim(); }
@@ -152,29 +170,48 @@ function condition(remark, heading, lane, s) {
 }
 
 function renderTabs() {
-  $("tabs").innerHTML = SERVICES.map((s, i) => `<button class="${i === cur ? "on" : ""}" onclick="select(${i})">${esc(s.name)}</button>`).join("");
+  $("tabs").innerHTML = TABS.map((t, i) => `<button class="${i === cur ? "on" : ""}" onclick="select(${i})">${esc(t.name)}</button>`).join("");
 }
 function select(i) { cur = i; renderTabs(); renderInputs(); calc(); renderRatebook(); }
 
 function renderInputs() {
-  const s = SERVICES[cur], [pk, dk] = s.posKey, st = state[cur] || (state[cur] = { lane: 0, q20: 1, q40: 0, cbm: s.def.cbm || 1, kg: 0, gw: s.def.cw || 100, vcbm: 0, plt: s.def.plt || 0, days: 0, inv: 0, fx: {}, qty: {}, off: {} });
-  $("svcTitle").textContent = `${s.name} · ${s.subject}`;
-  const lanes = s.freight.rows.map((r, i) => `<option value="${i}" ${i === st.lane ? "selected" : ""}>${esc(r[pk])} → ${esc(r[dk])}${r.CARRIER || r.AIRLINE ? " (" + esc(r.CARRIER || r.AIRLINE) + ")" : ""}</option>`).join("");
-  const curs = [...new Set(allRows(s).map(r => r.CUR || r.CURR).filter(c => c && c !== "KRW"))];
-  let h = `<div style="grid-column:span 2"><label>구간</label><select onchange="st().lane=+this.value;st().qty={};st().off={};calc()">${lanes}</select></div>`;
-  if (s.type === "FCL") h += inp("20GP 수량", "q20") + inp("40HC 수량", "q40");
-  if (s.type === "LCL") h += inp("총 CBM", "cbm", "0.01") + inp("총 중량 (kg)", "kg") + inp("팔레트 수", "plt");
-  if (s.type === "AIR") h += inp("총 중량 (kg)", "gw") + inp("총 CBM (용적중량 계산)", "vcbm", "0.01") + inp("팔레트 수", "plt") + (allRows(s).some(r => /PLT \/ DAY/.test(r.REMARK || "")) ? inp("보관 일수", "days") : "");
-  if (allRows(s).some(r => /INVOICE VALUE/.test(r.REMARK || ""))) h += inp("인보이스 금액 (원, 통관수수료 계산)", "inv");
-  h += curs.map(c => `<div><label>환율 ${c}→KRW</label><input type="number" step="0.01" placeholder="예: 1,450" value="${st.fx[c] || ""}" oninput="st().fx['${c}']=+this.value;calc()"></div>`).join("");
+  const t = TABS[cur], svcs = t.svcs.map(i => SERVICES[i]), d0 = svcs[0].def;
+  const S = state[cur] || (state[cur] = { si: t.svcs[0], li: 0, q: "", q20: 1, q40: 0, cbm: d0.cbm || 1, kg: 0, gw: d0.cw || 100, vcbm: 0, plt: d0.plt || 0, days: 0, inv: 0, fx: {}, qty: {}, off: {} });
+  const sv = svc(), rows = svcs.flatMap(allRows);
+  $("svcTitle").textContent = `${t.name} · ${sv.subject}`;
+  const curs = [...new Set(rows.map(r => r.CUR || r.CURR).filter(c => c && c !== "KRW"))];
+  let h = `<div style="grid-column:span 2"><label>구간 검색 (출발지·도착지 코드나 도시명)</label><input id="laneQ" placeholder="예: LAX, 롱비치, 닝보" value="${esc(S.q)}" oninput="st().q=this.value;fillLanes()"></div>`;
+  h += `<div style="grid-column:span 2"><label>구간 <span id="laneCnt" class="muted"></span></label><select id="laneSel" onchange="const [a,b]=this.value.split(':');if(st().si!==+a)applyDef(st(),SERVICES[+a]);st().si=+a;st().li=+b;st().qty={};st().off={};renderInputs();calc();renderRatebook()"></select></div>`;
+  if (t.type === "FCL") h += inp("20GP 수량", "q20") + inp("40HC 수량", "q40");
+  if (t.type === "LCL") h += inp("총 CBM", "cbm", "0.01") + inp("총 중량 (kg)", "kg") + inp("팔레트 수", "plt");
+  if (t.type === "AIR") h += inp("총 중량 (kg)", "gw") + inp("총 CBM (용적중량 계산)", "vcbm", "0.01") + inp("팔레트 수", "plt") + (allRows(sv).some(r => /PLT \/ DAY/.test(r.REMARK || "")) ? inp("보관 일수", "days") : "");
+  if (allRows(sv).some(r => /INVOICE VALUE/.test(r.REMARK || ""))) h += inp("인보이스 금액 (원, 통관수수료 계산)", "inv");
+  h += curs.map(c => `<div><label>환율 ${c}→KRW</label><input type="number" step="0.01" placeholder="예: 1,450" value="${S.fx[c] || ""}" oninput="st().fx['${c}']=+this.value;calc()"></div>`).join("");
+  if (sv.note) h += `<div style="grid-column:1/-1" class="small muted">이 구간 견적 기준 화물: ${esc(sv.note)}</div>`;
   $("inputs").innerHTML = h;
+  fillLanes();
+}
+function fillLanes() {
+  const t = TABS[cur], S = st(), q = norm(S.q);
+  const all = tabLanes(t), list = q ? all.filter(l => norm(l.label).includes(q)) : all;
+  const show = list.some(l => l.si === S.si && l.li === S.li) ? list : [all.find(l => l.si === S.si && l.li === S.li), ...list];
+  $("laneSel").innerHTML = show.map(l => `<option value="${l.si}:${l.li}" ${l.si === S.si && l.li === S.li ? "selected" : ""}>${esc(l.label)}</option>`).join("");
+  $("laneCnt").textContent = q ? `· 검색 결과 ${list.length}건` : `· 전체 ${all.length}건`;
+  if (q && list.length && !list.some(l => l.si === S.si && l.li === S.li)) {
+    if (S.si !== list[0].si) applyDef(S, SERVICES[list[0].si]);
+    S.si = list[0].si; S.li = list[0].li; S.qty = {}; S.off = {};
+    renderInputs(); const e = $("laneQ"); e.focus(); e.setSelectionRange(e.value.length, e.value.length);
+    calc(); renderRatebook();
+  }
 }
 function inp(lb, k, step) { return `<div><label>${lb}</label><input type="number" min="0" step="${step || 1}" value="${st()[k] || 0}" oninput="st()['${k}']=+this.value;st().qty={};calc()"></div>`; }
 const st = () => state[cur];
+const svc = () => SERVICES[st().si];
+function applyDef(S, sv) { if (sv.def.cbm) S.cbm = sv.def.cbm; if (sv.def.plt) S.plt = sv.def.plt; if (sv.def.cw) S.gw = sv.def.cw; }
 const allRows = s => [s.freight, ...s.locals].flatMap(b => b.rows);
 
 function calc() {
-  const s = SERVICES[cur], S = st(), lane = s.freight.rows[S.lane], [pk, dk] = s.posKey;
+  const s = svc(), S = st(), lane = s.freight.rows[S.li], [pk, dk] = s.posKey;
   const rt = Math.max(S.cbm || 0, (S.kg || 0) / 1000);
   const cw = s.type === "AIR" ? Math.ceil(Math.max(S.gw || 0, (S.vcbm || 0) * 1e6 / 6000) * 2) / 2 : 0;
   const lines = [], atcost = [];
@@ -260,9 +297,9 @@ function render(s, lane, lines, atcost, m) {
 }
 
 function renderRatebook() {
-  const s = SERVICES[cur];
+  const s = svc();
   $("ratebook").innerHTML = [s.freight, ...s.locals].map(b => `<div class="sec">${esc(b.heading)}</div><div style="overflow-x:auto"><table><thead><tr>${b.columns.map(c => `<th class="${/GP|HC|LCL|O\/F|KG|AMOUNT|FSC|SCC|MIN/.test(c) ? "n" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
-    b.rows.map((r, i) => `<tr class="${b.kind === "freight" && i === st().lane ? "sel" : ""}">${b.columns.map(c => `<td class="${isNum(r[c]) ? "n" : ""}">${esc(isNum(r[c]) ? f(r[c]) : r[c])}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>`).join("");
+    b.rows.map((r, i) => `<tr class="${b.kind === "freight" && i === st().li ? "sel" : ""}">${b.columns.map(c => `<td class="${isNum(r[c]) ? "n" : ""}">${esc(isNum(r[c]) ? f(r[c]) : r[c])}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>`).join("");
 }
 
 $("h1").textContent = "고객사 전용 운임 요율·견적 페이지";
