@@ -7,7 +7,15 @@ const DEPTS = [
   { key: "AE", name: "항공수출", exp: true },
   { key: "AI", name: "항공수입", exp: false }
 ];
-const CUSTOMER = { code: "C0001", name: "A사(샘플)" };
+// 가상 고객사: 업종별로 부서 물동량 비중을 다르게 둠 [최소, 추가 범위]
+const CUSTOMERS = [
+  { code: "C0001", name: "A사(샘플)", biz: "화장품", mix: { SE: [3, 4], SI: [2, 4], AE: [1, 2], AI: [1, 2] } },
+  { code: "C0002", name: "B사(샘플)", biz: "전자부품", mix: { SE: [1, 2], SI: [1, 2], AE: [3, 4], AI: [2, 3] } },
+  { code: "C0003", name: "C사(샘플)", biz: "가구·생활용품", mix: { SE: [0, 2], SI: [4, 5], AE: [0, 1], AI: [0, 2] } },
+  { code: "C0004", name: "D사(샘플)", biz: "식품", mix: { SE: [3, 5], SI: [1, 2], AE: [0, 2], AI: [0, 1] } },
+  { code: "C0005", name: "E사(샘플)", biz: "패션·잡화", mix: { SE: [1, 2], SI: [2, 3], AE: [1, 3], AI: [1, 3] } }
+];
+let CUSTOMER = CUSTOMERS[0];
 
 function seeded(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } let t = h >>> 0;
   return () => { t = (t + 0x6D2B79F5) >>> 0; let x = Math.imul(t ^ (t >>> 15), 1 | t); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
@@ -25,7 +33,7 @@ const PFX = { SE: "SXP", SI: "SIM", AE: "AXP", AI: "AIM" };
 
 function monthRecords(y, m) {
   const r = seeded(`${CUSTOMER.code}-${y}-${m}`), out = [];
-  const cnt = { SE: 3 + Math.floor(r() * 4), SI: 2 + Math.floor(r() * 4), AE: 1 + Math.floor(r() * 2), AI: 1 + Math.floor(r() * 2) };
+  const cnt = Object.fromEntries(Object.entries(CUSTOMER.mix).map(([k, [a, b]]) => [k, a + Math.floor(r() * (b + 1))]));
   const now = new Date();
   Object.entries(cnt).forEach(([dk, n]) => {
     for (let i = 0; i < n; i++) {
@@ -49,8 +57,8 @@ function monthRecords(y, m) {
         if (new Date(ty, tm - 1, 5) <= now || !exp) taxMonth = `${ty}-${p2(tm)}`;
         if (exp && r() < 0.55) taxMonth = null;  // 아직 미발행
       }
-      out.push({ dept: dk, bl: `${PFX[dk]}${String(y).slice(2)}${p2(m)}${p2(i + 1)}${Math.floor(r() * 90 + 10)}`, etd, eta, pol: lane[0], pod: lane[1],
-        invoice: noInvoice ? null : `INV-${String(y).slice(2)}${p2(m)}-${dk}${p2(i + 1)}`, freight: !noFreight,
+      out.push({ dept: dk, bl: `${PFX[dk]}${String(y).slice(2)}${p2(m)}${CUSTOMER.code.slice(-1)}${p2(i + 1)}${Math.floor(r() * 90 + 10)}`, etd, eta, pol: lane[0], pod: lane[1],
+        invoice: noInvoice ? null : `INV-${CUSTOMER.code.slice(-2)}${String(y).slice(2)}${p2(m)}-${dk}${p2(i + 1)}`, freight: !noFreight,
         taxMonth, zero: noFreight ? 0 : zero, tax: noFreight ? 0 : tax, wfg, duty });
     }
   });

@@ -27,12 +27,18 @@ tr.off td{color:#9aa5b1;text-decoration:line-through}
 <main><div class="wrap wide">
   <span class="pill">운영 보조</span>
   <h1>고객사 월말청구 상세내역</h1>
-  <p class="lead">매달 말 ERP에서 B/L을 하나씩 뽑아 엑셀로 정리하던 고객사 청구 내역을, 기준월만 고르면 부서별로 모으고 이월 건까지 정리해 엑셀로 저장합니다.</p>
-  <p class="notice" style="margin-bottom:14px">사내 ERP에 연결할 수 없어 가상 고객사(A사)·가상 B/L 데이터로 동작합니다. 실제 운영에서는 조회 부분만 ERP API 또는 RPA 조회로 바꾸면 됩니다.</p>
+  <p class="lead">매달 말 ERP에서 B/L을 하나씩 뽑아 엑셀로 정리하던 고객사 청구 내역을, 고객사를 검색하고 기준월만 고르면 부서별로 모으고 이월 건까지 정리해 엑셀로 저장합니다.</p>
+  <p class="notice" style="margin-bottom:14px">사내 ERP에 연결할 수 없어 가상 고객사 5곳(A~E사)·가상 B/L 데이터로 동작합니다. 실제 운영에서는 조회 부분만 ERP API 또는 RPA 조회로 바꾸면 됩니다.</p>
 
   <div id="keybar" class="keybar noprint"></div>
 
   <div class="card">
+    <div class="row" style="gap:10px;margin-bottom:12px;position:relative">
+      <label style="margin:0">고객사</label>
+      <input id="custQ" placeholder="고객사명·거래처 코드·업종 검색 (예: B사, C0003, 식품)" style="width:360px" autocomplete="off">
+      <span class="pill" id="custNow"></span>
+      <div id="custList" style="position:absolute;top:42px;left:62px;width:360px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.08);display:none;z-index:5"></div>
+    </div>
     <div class="row" style="gap:10px">
       <label style="margin:0">기준월</label><input type="month" id="ym" style="width:170px">
       <button id="btnQuery">1. 조회</button>
@@ -63,7 +69,25 @@ let S = null, tab = "cover", ALL = [];
 const won = n => n == null || n === "" ? "" : Number(n).toLocaleString("ko-KR");
 const now = new Date();
 $("ym").value = `${now.getFullYear()}-${p2(now.getMonth() + 1)}`;
-$("result").textContent = `거래처 ${CUSTOMER.code} ${CUSTOMER.name} · 기준월을 고르고 '1. 조회'를 누르세요.`;
+function showCust() { $("custNow").textContent = `${CUSTOMER.code} · ${CUSTOMER.name} · ${CUSTOMER.biz}`; }
+function custMatch(q) { q = q.trim().toUpperCase(); return CUSTOMERS.filter(c => !q || `${c.code} ${c.name} ${c.biz}`.toUpperCase().includes(q)); }
+function renderCustList() {
+  const list = custMatch($("custQ").value);
+  $("custList").innerHTML = list.length ? list.map(c => `<div class="custOpt" data-c="${c.code}" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)"><b>${c.name}</b> <span class="muted small">${c.code} · ${c.biz}</span></div>`).join("")
+    : `<div style="padding:10px 12px" class="muted small">검색 결과가 없습니다.</div>`;
+  $("custList").style.display = "block";
+  $("custList").querySelectorAll(".custOpt").forEach(el => { el.onmouseenter = () => el.style.background = "#f1f5ff"; el.onmouseleave = () => el.style.background = ""; el.onmousedown = () => pickCust(el.dataset.c); });
+}
+function pickCust(code) {
+  CUSTOMER = CUSTOMERS.find(c => c.code === code); $("custQ").value = ""; $("custList").style.display = "none"; showCust();
+  S = null; ALL = []; tab = "cover"; $("mailCard").style.display = "none"; $("btnQuery").click();
+}
+$("custQ").addEventListener("focus", renderCustList);
+$("custQ").addEventListener("input", renderCustList);
+$("custQ").addEventListener("blur", () => setTimeout(() => $("custList").style.display = "none", 150));
+$("custQ").addEventListener("keydown", e => { if (e.key === "Enter") { const l = custMatch($("custQ").value); if (l.length) pickCust(l[0].code); } });
+showCust();
+$("result").textContent = `거래처 ${CUSTOMER.code} ${CUSTOMER.name} · 고객사를 검색하거나 기준월을 고르고 '1. 조회'를 누르세요.`;
 function ruleText() {
   const [y, m] = $("ym").value.split("-").map(Number), [py, pm] = addM(y, m, -1);
   $("rule").textContent = `수출: ETD ${py}-${p2(pm)}-01~${ymdS(new Date(y, m, 0))} 계산서 미발행 인보이스 · 수입: 계산서 발행 ${y}-${p2(m)} · 이월 LIST: 같은 2달 인보이스 미생성·운임 미입력`;
@@ -83,7 +107,7 @@ function counts() { const sum = summary(S.bill); return sum; }
 function render() {
   if (!S) { $("tabs").innerHTML = ""; $("panel").innerHTML = ""; return; }
   const sum = summary(S.bill), t = sum.reduce((a, s) => a + s.total, 0);
-  $("result").textContent = `${sum.map(s => `${s.dept} ${s.n}건`).join(" · ")} · 총 청구 ${won(t)}원 · 이월 LIST ${S.carry.length}건 — 확인 후 '2. 엑셀 저장'을 누르세요.`;
+  $("result").textContent = `${CUSTOMER.name}(${CUSTOMER.code}) · ${sum.map(s => `${s.dept} ${s.n}건`).join(" · ")} · 총 청구 ${won(t)}원 · 이월 LIST ${S.carry.length}건 — 확인 후 '2. 엑셀 저장'을 누르세요.`;
   $("tabs").innerHTML = `<button class="${tab === "cover" ? "on" : ""}" data-t="cover">표지</button>` + DEPTS.map(d => `<button class="${tab === d.key ? "on" : ""}" data-t="${d.key}">${d.name} (${S.bill[d.key].filter(r => r.on).length})</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
   tab === "cover" ? renderCover(sum) : renderDept(tab);
