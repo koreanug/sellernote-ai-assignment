@@ -172,12 +172,20 @@ SERVICES.forEach(s => {
   s.note = (s.freight.heading.match(/\(([^)]*예상)\)/) || [])[1] || "";
 });
 // 같은 운송(예: LCL 수출 일반·중국·미국, AIR 수출·DDP)을 한 탭으로 묶음
-const TABS = [];
-SERVICES.forEach((s, i) => {
-  const key = s.type + (/수입/.test(s.sheet.sheet) ? " 수입" : " 수출");
-  let t = TABS.find(x => x.name === key);
-  if (!t) TABS.push(t = { name: key, type: s.type, svcs: [] });
-  t.svcs.push(i);
+// 탭: 운송 형태별. 한국을 거치지 않는 구간은 "삼국간" 탭으로 분리
+const KR = ["INCHEON", "INC", "ICN", "PUSAN", "PUS", "BUSAN", "PYEONGTAEK", "PTK", "GIMPO", "GMP"];
+const isKR = x => KR.includes(String(x || "").toUpperCase().trim());
+const TAB_ORDER = ["FCL 수출", "LCL 수출", "FCL 수입", "SEA 삼국간", "AIR 수출", "AIR 수입", "AIR 삼국간"];
+const TABS = TAB_ORDER.map(name => ({ name, type: name.startsWith("AIR") ? "AIR" : name.startsWith("LCL") ? "LCL" : "FCL", entries: [], svcs: [] }));
+SERVICES.forEach((s, si) => {
+  const [pk, dk] = s.posKey;
+  s.freight.rows.forEach((r, li) => {
+    const cross = !isKR(r[pk]) && !isKR(r[dk]);
+    const name = cross ? (s.type === "AIR" ? "AIR 삼국간" : "SEA 삼국간") : s.type + (/수입/.test(s.sheet.sheet) ? " 수입" : " 수출");
+    const t = TABS.find(x => x.name === name);
+    if (cross && s.type !== "AIR") t.type = s.type;
+    t.entries.push({ si, li }); if (!t.svcs.includes(si)) t.svcs.push(si);
+  });
 });
 const KO = { SHA:"상해", SHANGHAI:"상해", NGB:"닝보", NINGBO:"닝보", SWA:"산터우", SHANTOU:"산터우", HKG:"홍콩", KEL:"지룽", TYO:"도쿄", SIN:"싱가포르", LGB:"롱비치", "LONG BEACH":"롱비치", LAX:"LA", PVG:"상해 푸동", SZX:"선전", TPE:"타이베이", CAN:"광저우", SHEKOU:"서커우", YANTAI:"옌타이", WEIHAI:"웨이하이", PYEONGTAEK:"평택", INC:"인천", INCHEON:"인천", ICN:"인천", PUS:"부산", PUSAN:"부산" };
 const CODE = Object.fromEntries(Object.entries(ALIAS).map(([k, v]) => [v, k]));
@@ -186,13 +194,13 @@ const koName = x => KO[norm(x)] || KO[code(x)] || "";
 // 같은 출발·도착 구간은 하나로 묶고, 도착지 비용 포함/불포함 견적을 옵션으로 둠
 function tabLanes(t) {
   const g = {};
-  t.svcs.forEach(si => SERVICES[si].freight.rows.forEach((r, li) => {
+  t.entries.forEach(({ si, li }) => { const r = SERVICES[si].freight.rows[li]; {
     const sv = SERVICES[si], [pk, dk] = sv.posKey, key = code(r[pk]) + ">" + code(r[dk]);
     const hasDest = sv.locals.some(b => /DESTINATION/.test(b.heading)) || (/수입/.test(sv.sheet.sheet) && sv.locals.some(b => /\(ICN\)/.test(b.heading)));
     const o = g[key] || (g[key] = { key, pol: code(r[pk]), pod: code(r[dk]), opts: [], search: "" });
     o.opts.push({ si, li, hasDest, variant: sv.variant, carrier: r.CARRIER || r.AIRLINE || "" });
     o.search += ` ${r[pk]} ${r[dk]} ${koName(r[pk])} ${koName(r[dk])} ${sv.variant} ${r.CARRIER || r.AIRLINE || ""}`;
-  }));
+  }});
   return Object.values(g).map(o => {
     const k = c => koName(c) ? ` (${koName(c)})` : "";
     const extra = o.opts.filter(x => x.variant).map(x => x.variant.split(" · ")[0]);
@@ -236,7 +244,18 @@ function condition(remark, heading, lane, s) {
 function renderTabs() {
   $("tabs").innerHTML = TABS.map((t, i) => `<button class="${i === cur ? "on" : ""}" onclick="select(${i})">${esc(t.name)}</button>`).join("");
 }
-function select(i) { cur = i; renderTabs(); renderInputs(); calc(); renderRatebook(); }
+function select(i) {
+  cur = i; renderTabs();
+  if (!TABS[i].entries.length) { emptyTab(); return; }
+  $("calc").parentElement.parentElement.style.display = ""; renderInputs(); calc(); renderRatebook();
+}
+function emptyTab() {
+  const t = TABS[cur];
+  $("svcTitle").textContent = t.name;
+  $("inputs").innerHTML = `<div style="grid-column:1/-1" class="muted">현재 등록된 ${esc(t.name)} 요율이 없습니다. 필요한 구간은 담당자에게 문의 부탁드립니다.</div>`;
+  $("calc").parentElement.parentElement.style.display = "none";
+  $("remark").textContent = ""; $("ratebook").innerHTML = ""; $("qhead").innerHTML = "";
+}
 
 function renderInputs() {
   const t = TABS[cur], svcs = t.svcs.map(i => SERVICES[i]), d0 = svcs[0].def;
