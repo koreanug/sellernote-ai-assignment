@@ -35,7 +35,7 @@ tr.off td{color:#9aa5b1;text-decoration:line-through}
   <div class="card">
     <div class="row" style="gap:10px;margin-bottom:12px;position:relative">
       <label style="margin:0">고객사</label>
-      <input id="custQ" placeholder="고객사명·거래처 코드·업종 검색 (예: B사, C0003, 식품)" style="width:360px" autocomplete="off">
+      <input id="custQ" placeholder="고객사명·거래처 코드 검색 (예: B사, C0003)" style="width:360px" autocomplete="off">
       <span class="pill" id="custNow"></span>
       <div id="custList" style="position:absolute;top:42px;left:62px;width:360px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.08);display:none;z-index:5"></div>
     </div>
@@ -69,11 +69,11 @@ let S = null, tab = "cover", ALL = [];
 const won = n => n == null || n === "" ? "" : Number(n).toLocaleString("ko-KR");
 const now = new Date();
 $("ym").value = `${now.getFullYear()}-${p2(now.getMonth() + 1)}`;
-function showCust() { $("custNow").textContent = `${CUSTOMER.code} · ${CUSTOMER.name} · ${CUSTOMER.biz}`; }
-function custMatch(q) { q = q.trim().toUpperCase(); return CUSTOMERS.filter(c => !q || `${c.code} ${c.name} ${c.biz}`.toUpperCase().includes(q)); }
+function showCust() { $("custNow").textContent = `${CUSTOMER.code} · ${CUSTOMER.name}`; }
+function custMatch(q) { q = q.trim().toUpperCase(); return CUSTOMERS.filter(c => !q || `${c.code} ${c.name}`.toUpperCase().includes(q)); }
 function renderCustList() {
   const list = custMatch($("custQ").value);
-  $("custList").innerHTML = list.length ? list.map(c => `<div class="custOpt" data-c="${c.code}" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)"><b>${c.name}</b> <span class="muted small">${c.code} · ${c.biz}</span></div>`).join("")
+  $("custList").innerHTML = list.length ? list.map(c => `<div class="custOpt" data-c="${c.code}" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)"><b>${c.name}</b> <span class="muted small">${c.code}</span></div>`).join("")
     : `<div style="padding:10px 12px" class="muted small">검색 결과가 없습니다.</div>`;
   $("custList").style.display = "block";
   $("custList").querySelectorAll(".custOpt").forEach(el => { el.onmouseenter = () => el.style.background = "#f1f5ff"; el.onmouseleave = () => el.style.background = ""; el.onmousedown = () => pickCust(el.dataset.c); });

@@ -7,13 +7,13 @@ const DEPTS = [
   { key: "AE", name: "항공수출", exp: true },
   { key: "AI", name: "항공수입", exp: false }
 ];
-// 가상 고객사: 업종별로 부서 물동량 비중을 다르게 둠 [최소, 추가 범위]
+// 가상 고객사: 고객사별로 부서 물동량 비중을 다르게 둠 [최소, 추가 범위]
 const CUSTOMERS = [
-  { code: "C0001", name: "A사(샘플)", biz: "화장품", mix: { SE: [3, 4], SI: [2, 4], AE: [1, 2], AI: [1, 2] } },
-  { code: "C0002", name: "B사(샘플)", biz: "전자부품", mix: { SE: [1, 2], SI: [1, 2], AE: [3, 4], AI: [2, 3] } },
-  { code: "C0003", name: "C사(샘플)", biz: "가구·생활용품", mix: { SE: [0, 2], SI: [4, 5], AE: [0, 1], AI: [0, 2] } },
-  { code: "C0004", name: "D사(샘플)", biz: "식품", mix: { SE: [3, 5], SI: [1, 2], AE: [0, 2], AI: [0, 1] } },
-  { code: "C0005", name: "E사(샘플)", biz: "패션·잡화", mix: { SE: [1, 2], SI: [2, 3], AE: [1, 3], AI: [1, 3] } }
+  { code: "C0001", name: "A사(샘플)", mix: { SE: [3, 4], SI: [2, 4], AE: [1, 2], AI: [1, 2] } },
+  { code: "C0002", name: "B사(샘플)", mix: { SE: [1, 2], SI: [1, 2], AE: [3, 4], AI: [2, 3] } },
+  { code: "C0003", name: "C사(샘플)", mix: { SE: [0, 2], SI: [4, 5], AE: [0, 1], AI: [0, 2] } },
+  { code: "C0004", name: "D사(샘플)", mix: { SE: [3, 5], SI: [1, 2], AE: [0, 2], AI: [0, 1] } },
+  { code: "C0005", name: "E사(샘플)", mix: { SE: [1, 2], SI: [2, 3], AE: [1, 3], AI: [1, 3] } }
 ];
 let CUSTOMER = CUSTOMERS[0];
 
