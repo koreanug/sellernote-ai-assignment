@@ -20,17 +20,14 @@
     <div class="step ai"><b>④ 쓰기 · AI</b>Shipper 영문 정정 요청 + 화주 국문 안내</div>
   </div>
 
-  <div id="keybar" class="keybar noprint"></div>
-
   <div class="card noprint">
     <div class="row" style="justify-content:space-between"><h3 style="margin:0">1. 서류 넣기</h3>
       <div class="row"><span class="tag">샘플:</span><button class="ghost" onclick="loadSample()">불일치가 있는 서류 세트</button><button class="ghost" onclick="loadSample(true)">정상 서류 세트</button></div></div>
     <div class="grid3" style="margin-top:8px">
-      <div><label>Commercial Invoice</label><textarea id="tInv" placeholder="텍스트 붙여넣기"></textarea><input type="file" id="fInv" accept="application/pdf,image/*" class="aionly" style="margin-top:6px"></div>
-      <div><label>Packing List</label><textarea id="tPl" placeholder="텍스트 붙여넣기"></textarea><input type="file" id="fPl" accept="application/pdf,image/*" class="aionly" style="margin-top:6px"></div>
-      <div><label>B/L (Bill of Lading)</label><textarea id="tBl" placeholder="텍스트 붙여넣기"></textarea><input type="file" id="fBl" accept="application/pdf,image/*" class="aionly" style="margin-top:6px"></div>
+      <div><label>Commercial Invoice</label><textarea id="tInv" placeholder="텍스트 붙여넣기"></textarea><input type="file" id="fInv" style="display:none"></div>
+      <div><label>Packing List</label><textarea id="tPl" placeholder="텍스트 붙여넣기"></textarea><input type="file" id="fPl" style="display:none"></div>
+      <div><label>B/L (Bill of Lading)</label><textarea id="tBl" placeholder="텍스트 붙여넣기"></textarea><input type="file" id="fBl" style="display:none"></div>
     </div>
-    <p class="tag" id="fileTag">PDF·이미지 파일 업로드는 AI 모드에서 사용할 수 있습니다. 파일을 고르면 그 칸의 텍스트 대신 파일을 읽습니다.</p>
     <div class="row"><button id="btnRun" onclick="run()">교차검증 실행</button><span class="tag" id="runTag"></span></div>
   </div>
 
@@ -100,12 +97,12 @@ async function getDoc(tId,fId,type){
   const t=document.getElementById(tId).value.trim(), f=document.getElementById(fId).files[0];
   if(!t && !f) return null;
   if(AI.enabled()) return aiParse(f?{file:f}:{text:t}, type);
-  if(f && !t) throw new Error("파일 읽기는 AI 모드에서만 됩니다. API 키를 넣거나 텍스트를 붙여넣으세요.");
+  if(f && !t) throw new Error("서류 내용을 텍스트로 붙여넣어 주세요.");
   return ruleParse(t,type);
 }
 async function run(){
   const btn=document.getElementById("btnRun"), tag=document.getElementById("runTag");
-  btn.disabled=true; tag.textContent=AI.enabled()?"Claude가 서류 3종을 읽는 중...":"데모 모드로 읽는 중...";
+  btn.disabled=true; tag.textContent=AI.enabled()?"Claude가 서류 3종을 읽는 중...":"서류를 읽는 중...";
   try{
     const [inv,pl,bl]=await Promise.all([getDoc("tInv","fInv","invoice"),getDoc("tPl","fPl","packing_list"),getDoc("tBl","fBl","bl")]);
     if([inv,pl,bl].filter(Boolean).length<2) throw new Error("서류를 2종 이상 넣어 주세요.");
@@ -116,7 +113,7 @@ async function run(){
     const tagM=document.getElementById("mailTag");
     let m;
     if(AI.enabled()){ mailEn.textContent=mailKo.textContent="Claude가 작성 중..."; try{ m=await aiMails(res,inv,pl,bl); tagM.textContent="Claude 작성 · 보내기 전 확인하세요"; }catch(e){ m=templateMails(res,inv,bl); tagM.textContent="AI 오류로 템플릿 사용"; } }
-    else { m=templateMails(res,inv,bl); tagM.textContent="데모 모드: 템플릿"; }
+    else { m=templateMails(res,inv,bl); tagM.textContent=""; }
     mailEn.textContent=m.en; mailKo.textContent=m.ko;
   }catch(e){ tag.textContent=e.message; }
   btn.disabled=false;

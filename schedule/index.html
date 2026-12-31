@@ -46,8 +46,6 @@
   <h1>선사 통합 스케줄 조회</h1>
   <p class="lead">선사 사이트를 하나씩 돌며 찾던 스케줄을 한 화면에서 비교합니다. 선사에서 받은 스케줄 메일도 붙여넣으면 AI가 읽어 같은 달력에 합칩니다.</p>
 
-  <div id="keybar" class="keybar noprint"></div>
-
   <div class="card">
     <div class="search">
       <div><label>연/월</label><input type="month" id="ym"></div>
@@ -89,7 +87,7 @@
 <div id="detail"></div>
 <div class="modal" id="modal"><div class="box">
   <div class="row" style="justify-content:space-between"><h3 style="margin:0">선사 스케줄 붙여넣기</h3><button class="ghost" onclick="closeModal()">닫기</button></div>
-  <p class="small muted">선사·파트너에게 받은 스케줄 메일이나 표를 그대로 붙여넣으세요. AI 모드에서는 형식이 달라도 Claude가 읽고, 데모 모드에서는 샘플 형식만 읽습니다. 현재 조회 중인 구간으로 들어갑니다.</p>
+  <p class="small muted">선사·파트너에게 받은 스케줄 메일이나 표를 붙여넣으면 현재 조회 중인 구간에 추가됩니다. (샘플 형식: 선명 항차 / ETD 01/07 / ETA 01/09 / 터미널 / Direct)</p>
   <div class="grid2"><div><label>선사</label><select id="impCarrier"></select></div><div><label>구간</label><input id="impLane" disabled></div></div>
   <label>스케줄 내용</label><textarea id="impText" style="min-height:180px"></textarea>
   <div class="row" style="margin-top:10px"><button class="ghost" onclick="impText.value=IMPORT_SAMPLE;impCarrier.value='SWS'">샘플 넣기</button><button id="btnDoImport">읽어서 추가</button><button class="ghost" onclick="clearImported()">가져온 스케줄 모두 지우기</button><span class="tag" id="impTag"></span></div>
@@ -234,7 +232,7 @@ async function doImport() {
   const btn = $("btnDoImport"); btn.disabled = true; $("impTag").textContent = AI.enabled() ? "Claude가 읽는 중..." : "샘플 형식으로 읽는 중...";
   try {
     const rows = AI.enabled() ? await aiImport(text, ctx) : ruleImport(text, ctx);
-    if (!rows.length) throw new Error(AI.enabled() ? "읽을 수 있는 항차가 없습니다." : "데모 모드는 샘플 형식만 읽습니다. API 키를 넣으면 자유 형식도 읽습니다.");
+    if (!rows.length) throw new Error("읽을 수 있는 항차가 없습니다. 샘플과 같은 형식으로 붙여넣어 주세요.");
     store("sched_import", (store("sched_import") || []).concat(rows));
     $("impTag").textContent = `${rows.length}개 항차를 추가했습니다.`;
     const first = rows[0].etd.slice(0, 7); if (first !== $("ym").value) $("ym").value = first;

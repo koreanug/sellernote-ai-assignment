@@ -30,8 +30,6 @@ tr.off td{color:#9aa5b1;text-decoration:line-through}
   <p class="lead">매달 말 ERP에서 B/L을 하나씩 뽑아 엑셀로 정리하던 고객사 청구 내역을, 고객사를 검색하고 기준월만 고르면 부서별로 모으고 이월 건까지 정리해 엑셀로 저장합니다.</p>
   <p class="notice" style="margin-bottom:14px">사내 ERP에 연결할 수 없어 가상 고객사 5곳(A~E사)·가상 B/L 데이터로 동작합니다. 실제 운영에서는 조회 부분만 ERP API 또는 RPA 조회로 바꾸면 됩니다.</p>
 
-  <div id="keybar" class="keybar noprint"></div>
-
   <div class="card">
     <div class="row" style="gap:10px;margin-bottom:12px;position:relative">
       <label style="margin:0">고객사</label>
@@ -178,7 +176,7 @@ $("btnXlsx").onclick = () => {
 $("btnMail").onclick = async () => {
   const sum = summary(S.bill); $("mailCard").style.display = "";
   if (AI.enabled()) { $("mailOut").textContent = "Claude가 작성 중..."; try { $("mailOut").textContent = await aiMail(sum, S.carry, S.base); $("mailTag").textContent = "Claude 작성 · 보내기 전 금액을 표와 대조하세요."; } catch (e) { $("mailOut").textContent = templateMail(sum, S.carry, S.base); $("mailTag").textContent = e.message + " · 템플릿 사용"; } }
-  else { $("mailOut").textContent = templateMail(sum, S.carry, S.base); $("mailTag").textContent = "데모 모드: 템플릿으로 작성했습니다."; }
+  else { $("mailOut").textContent = templateMail(sum, S.carry, S.base); $("mailTag").textContent = ""; }
 };
 render();
 </script>
